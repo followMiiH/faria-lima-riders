@@ -1,6 +1,6 @@
 # Faria Lima Riders V4 — servidor de salas
 
-A V4 é a V3 com itens e equilíbrio novos. Nesta primeira etapa (V4-01), as **latas de energético não somem**: cada corredor coleta a mesma lata uma vez, e a carga escala pela distância até o líder (+15% para quem lidera, até carga cheia para quem está bem atrás), com micro-impulso proporcional. O servidor de salas é o mesmo da V3, com a decisão de coleta por corredor.
+A V4 é a V3 com itens e equilíbrio novos. As **latas de energético não somem** (V4-01): cada corredor coleta a mesma lata uma vez, e a carga escala pela distância até o líder (+15% para quem lidera, até carga cheia para quem está bem atrás), com micro-impulso proporcional. Há também **três itens especiais de foguete** por corrida (V4-02): quem passa por um troca o veículo por um foguete brilhando por 10 segundos, flutuando e sem colidir com obstáculos, objetos nem outros jogadores, com contagem na tela e pouso suave ao fim; cada corredor coleta cada item uma vez, bots incluídos. O servidor de salas é o mesmo da V3, com a decisão de coleta por corredor.
 
 Servidor Node.js puro para o lobby e retransmissão da corrida multiplayer. Não há dependências npm nem segredos. O processo serve a pasta `jogo/` na raiz HTTP e aceita WebSocket RFC 6455 em `/ws`.
 
@@ -26,7 +26,7 @@ As salas têm código de seis caracteres, no máximo seis humanos por padrão (l
 
 ## Protocolo resumido
 
-Cliente envia `create`, `join`, `rejoin`, `cast`, `roomSize`, `start`, `startCancel`, `state`, `states`, `can`, `raceEnd` ou `bye`. O servidor envia `welcome`, `lobby`, `castAssigned`, `notice`, `reject`, `confirmStart`, `start`, `states`, `can`, `left` e `hostChanged`; `welcome`/`lobby`/`hostChanged` carregam `roomSize`.
+Cliente envia `create`, `join`, `rejoin`, `cast`, `roomSize`, `start`, `startCancel`, `state`, `states`, `can`, `rocket`, `raceEnd` ou `bye`. O servidor envia `welcome`, `lobby`, `castAssigned`, `notice`, `reject`, `confirmStart`, `start`, `states`, `can`, `rocket`, `left` e `hostChanged`; `welcome`/`lobby`/`hostChanged` carregam `roomSize`.
 
 `start` exige anfitrião e pelo menos dois humanos conectados. Com humanos igual ao tamanho da sala, larga direto. Faltando gente, o servidor não larga e responde `confirmStart` só ao anfitrião, que escolhe: `start` com `fill: 'bots'` completa o grid com IA até o tamanho; `fill: 'adjust'` larga só com os humanos presentes, sem bots, e o tamanho da sala vira esse número; cancelar (`startCancel` ou fechar a pergunta) não larga. Gera `seed`, embaralha os slots do grid com `mulberry32` (slots em duas colunas, fileiras a cada 3,5 m) e cria entradas humanas em ordem de entrada. A resposta inclui `startInMs: 400`.
 
@@ -37,7 +37,7 @@ Cada jogador recebe um token de reconexão no `welcome`. Uma queda sem `bye` man
 - `castIdx` inválido ou ocupado recebe o primeiro personagem livre e uma mensagem genérica em português; não são expostos nomes do elenco.
 - Durante a corrida, `cast` é ignorado e `join` é rejeitado.
 - `state` força o `id` do remetente; números não finitos são descartados. O limite simples é 40 mensagens de `state` por segundo por conexão (a corrida usa ~12 Hz).
-- `can` só é aceito do anfitrião e a primeira decisão por valor de lata vence; repetidas são ignoradas.
+- `can` e `rocket` só são aceitos do anfitrião e a primeira decisão por item+corredor vence; repetidas são ignoradas (o item continua disponível para os outros corredores).
 - Salas só são removidas quando ficam sem jogadores (quem caiu mantém o lugar durante a graça, mesmo se todos caírem); o `raceEnd` libera a revanche quando todos os humanos conectados do grid terminaram — um jogador que termina antes não libera a sala no meio da corrida dos outros. Quem reconecta durante a corrida recebe de novo o `start` com o grid para retomar; se o anfitrião saiu de vez e ninguém estava conectado, quem reconectar primeiro vira anfitrião.
 - A proteção contra path traversal resolve o caminho final e exige que ele permaneça dentro de `jogo/`. `index.html` não é armazenado em cache; assets têm cache de uma hora.
 - O servidor não persiste salas em disco: reinício do processo encerra todas as salas, por desenho e para manter o servidor sem dependências.

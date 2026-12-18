@@ -48,7 +48,7 @@ function criarServidor(opcoes = {}) {
   // passa do limite do ambiente (6 no publicado; a env da V2-02 só existe
   // para o teste de performance, e lá o padrão acompanha o limite).
   function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, roomSize: sala.tamanho, players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
-  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], tamanho: limiteJogadores, correndo: false, cans: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
+  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], tamanho: limiteJogadores, correndo: false, cans: new Set(), rockets: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
   function presentes(sala) { return sala.jogadores.filter(j => !j.removido).length; }
   function escolherCast(sala, pedido) { const usados = new Set(sala.jogadores.filter(j => !j.removido).map(j => j.castIdx)); if (castValido(pedido) && !usados.has(pedido)) return { idx: pedido, atribuido: false }; for (let i = 0; i < 20; i++) if (!usados.has(i)) return { idx: i, atribuido: true }; return { idx: 0, atribuido: true }; }
   function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, roomSize: j.sala.tamanho, isHost: j.host, players: jogadoresDaSala(j.sala) }); }
@@ -61,7 +61,7 @@ function criarServidor(opcoes = {}) {
     if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, roomSize: sala.tamanho, players: jogadoresDaSala(sala) })); } }
     if (!sala.jogadores.length) salas.delete(sala.code); else enviarLobby(sala);
   }
-  function verificarFim(sala) { if (!sala.correndo || !sala.grid) return; const humanos = sala.grid.filter(g => g.kind === 'human').map(g => g.id).filter(id => sala.jogadores.some(x => x.id === id && x.connected)); if (humanos.length && humanos.every(id => sala.terminaram.has(id))) { sala.correndo = false; sala.cans.clear(); sala.terminaram.clear(); } }
+  function verificarFim(sala) { if (!sala.correndo || !sala.grid) return; const humanos = sala.grid.filter(g => g.kind === 'human').map(g => g.id).filter(id => sala.jogadores.some(x => x.id === id && x.connected)); if (humanos.length && humanos.every(id => sala.terminaram.has(id))) { sala.correndo = false; sala.cans.clear(); sala.rockets.clear(); sala.terminaram.clear(); } }
   function desconectar(j) { if (!j || j.removido || !j.connected) return; j.connected = false; j.ws = null; enviarLobby(j.sala); j.timer = setTimeout(() => remover(j, true), graceMs); }
   function desligarWs(ws) { if (ws.jogador) desconectar(ws.jogador); sockets.delete(ws); }
 
@@ -101,7 +101,7 @@ function criarServidor(opcoes = {}) {
       else if (dados.fill === 'adjust') sala.tamanho = Math.max(humanos.length, Math.min(sala.tamanho, presentes(sala)));
       else return enviar(ws, { t: 'confirmStart', humanos: humanos.length, roomSize: sala.tamanho, bots: sala.tamanho - humanos.length });
     }
-    const seed = semente(); const rng = mulberry32(seed); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
+    const seed = semente(); const rng = mulberry32(seed); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.rockets.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
   }
   function mensagem(ws, dados) {
     const j = ws.jogador; if (!j) return aceitar(ws, dados); const sala = j.sala;
@@ -112,6 +112,7 @@ function criarServidor(opcoes = {}) {
     if (dados.t === 'state' && sala.correndo) { if (!dados.s || typeof dados.s !== 'object') return; const s = { ...dados.s, id: j.id }; if (Object.entries(s).some(([k, v]) => k !== 'id' && typeof v === 'number' && !Number.isFinite(v))) return; const agora = Date.now(); if (agora - (ws.janelaState || 0) >= 1000) { ws.janelaState = agora; ws.contagem = 0; } if (++ws.contagem > 40) return; enviarParaOutros(sala, j, { t: 'states', list: [s] }); return; }
     if (dados.t === 'states' && sala.correndo && j.host && Array.isArray(dados.list)) { const list = dados.list.filter(s => s && typeof s === 'object' && Object.entries(s).every(([k, v]) => k === 'id' || (typeof v !== 'number' || Number.isFinite(v)))); enviarParaOutros(sala, j, { t: 'states', list }); return; }
     if (dados.t === 'can' && sala.correndo && j.host) { const chave = String(dados.can) + ':' + String(dados.winner); if (sala.cans.has(chave)) return; sala.cans.add(chave); enviarParaOutros(sala, j, { t: 'can', can: dados.can, winner: dados.winner, charge: dados.charge, impulse: dados.impulse }); return; }
+    if (dados.t === 'rocket' && sala.correndo && j.host) { const chave = String(dados.item) + ':' + String(dados.winner); if (sala.rockets.has(chave)) return; sala.rockets.add(chave); enviarParaOutros(sala, j, { t: 'rocket', item: dados.item, winner: dados.winner }); return; }
     if (dados.t === 'raceEnd' && sala.correndo) { sala.terminaram.add(j.id); verificarFim(sala); return; }
     if (dados.t === 'bye') { remover(j, true); return fechar(ws); }
   }
