@@ -31,14 +31,14 @@ async function httpGet(porta, rota) { return new Promise((resolve, reject) => { 
     const b = await cliente(porta); b.enviar({ t: 'join', code: wa.code, castIdx: 1 }); const wb = await b.proximo('welcome'); await a.proximo('lobby'); assert.equal(wb.players.length, 2); console.log('c. segundo jogador e lobby: OK');
     const ruim = await cliente(porta); ruim.enviar({ t: 'join', code: 'AAAAAA', castIdx: 2 }); assert.equal((await ruim.proximo('reject')).msg, 'Sala inexistente.'); console.log('d. rejeição de código inexistente: OK');
     b.enviar({ t: 'cast', castIdx: 1 }); assert.equal((await b.proximo('notice')).t, 'notice'); b.enviar({ t: 'cast', castIdx: 2 }); await a.proximo('lobby'); console.log('e. cast duplicado e troca livre: OK');
-    b.enviar({ t: 'start' }); assert.equal((await b.proximo('notice')).t, 'notice'); a.enviar({ t: 'start' }); const sa = await a.proximo('start'); const sb = await b.proximo('start'); assert.deepEqual(sa.grid, sb.grid); assert.equal(sa.grid.length, 6); assert.equal(new Set(sa.grid.map(x => x.castIdx)).size, 6); console.log('f. start, grid idêntico e bloqueio do convidado: OK');
+    b.enviar({ t: 'start' }); assert.equal((await b.proximo('notice')).t, 'notice'); a.enviar({ t: 'start' }); const conf = await a.proximo('confirmStart'); assert.deepEqual([conf.humanos, conf.roomSize, conf.bots], [2, 6, 4]); a.enviar({ t: 'start', fill: 'bots' }); const sa = await a.proximo('start'); const sb = await b.proximo('start'); assert.deepEqual(sa.grid, sb.grid); assert.equal(sa.grid.length, 6); assert.equal(new Set(sa.grid.map(x => x.castIdx)).size, 6); console.log('f. start, grid idêntico e bloqueio do convidado: OK');
     b.enviar({ t: 'state', s: { id: 'falso', x: 3, y: 4 } }); const st = await a.proximo('states'); assert.equal(st.list[0].id, wb.myId); a.enviar({ t: 'states', list: [{ id: 'ia-2', x: 1 }] }); assert.equal((await b.proximo('states')).list[0].id, 'ia-2'); console.log('g. retransmissão de state/states: OK');
     a.enviar({ t: 'can', can: 4, winner: wb.myId }); assert.equal((await b.proximo('can')).can, 4); a.enviar({ t: 'can', can: 4, winner: 'outro' }); await espera(50); assert.equal(b.mensagens.some(x => x.t === 'can' && x.winner === 'outro'), false); b.enviar({ t: 'can', can: 8 }); await espera(50); console.log('h. can idempotente e somente anfitrião: OK');
     // entrar durante a corrida é rejeitado
     const tarde = await cliente(porta); tarde.enviar({ t: 'join', code: wa.code, castIdx: 5 }); assert.equal((await tarde.proximo('reject')).t, 'reject'); tarde.fecha();
     // raceEnd de um só não libera: revanche só quando todos terminam
     a.enviar({ t: 'raceEnd' }); await espera(30); a.enviar({ t: 'start' }); await espera(50); assert.equal(a.mensagens.some(x => x.t === 'start'), false);
-    b.enviar({ t: 'raceEnd' }); await espera(30); a.enviar({ t: 'start' }); assert.equal((await a.proximo('start')).t, 'start'); await b.proximo('start');
+    b.enviar({ t: 'raceEnd' }); await espera(30); a.enviar({ t: 'start' }); assert.equal((await a.proximo('confirmStart')).bots, 4); a.enviar({ t: 'start', fill: 'bots' }); assert.equal((await a.proximo('start')).t, 'start'); await b.proximo('start');
     const tokenB = wb.token; b.fecha(); const queda = await a.proximo('lobby'); assert.equal(queda.players.find(p => p.id === wb.myId).connected, false); const rec = await cliente(porta); rec.enviar({ t: 'rejoin', code: wa.code, token: tokenB }); const wr = await rec.proximo('welcome'); assert.equal(wr.myId, wb.myId); await rec.proximo('start'); console.log('i/j. raceEnd, revanche e reconexão dentro da graça: OK');
     // posição sustentada a ~12 Hz não é cortada pelo limite de taxa
     for (let i = 0; i < 30; i++) rec.enviar({ t: 'state', s: { d: i, x: 0 } });
@@ -54,14 +54,112 @@ async function httpGet(porta, rota) { return new Promise((resolve, reject) => { 
     for (let i = 1; i < 6; i++) { const c = await cliente(porta); c.enviar({ t: 'join', code: wh.code, castIdx: i }); await c.proximo('welcome'); convidados.push(c); }
     const setimo = await cliente(porta); setimo.enviar({ t: 'join', code: wh.code, castIdx: 9 }); assert.equal((await setimo.proximo('reject')).t, 'reject'); setimo.fecha();
     convidados[0].enviar({ t: 'bye' }); await espera(60);
-    h.enviar({ t: 'start' }); const sh = await h.proximo('start'); assert.equal(sh.grid.filter(g => g.kind === 'human').length, 5);
+    h.enviar({ t: 'start' }); assert.equal((await h.proximo('confirmStart')).humanos, 5); h.enviar({ t: 'start', fill: 'bots' }); const sh = await h.proximo('start'); assert.equal(sh.grid.filter(g => g.kind === 'human').length, 5); assert.equal(sh.grid.length, 6);
     console.log('l. sala cheia e saída de convidado: OK');
     // queda definitiva do anfitrião promove o próximo, que consegue largar
     convidados.slice(1).forEach(c => c.enviar({ t: 'raceEnd' })); h.enviar({ t: 'raceEnd' }); await espera(40);
     h.fecha(); const promovido = await convidados[1].proximo('hostChanged', 2000); assert.ok(promovido.hostId);
-    convidados[1].enviar({ t: 'start' }); assert.equal((await convidados[1].proximo('start')).t, 'start');
+    convidados[1].enviar({ t: 'start' }); assert.equal((await convidados[1].proximo('confirmStart')).humanos, 4); convidados[1].enviar({ t: 'start', fill: 'bots' }); assert.equal((await convidados[1].proximo('start')).t, 'start');
     console.log('m. promoção de anfitrião: OK');
     convidados.forEach(c => c.fecha()); a.fecha(); await espera(130);
+    // V2-03: anfitrião escolhe o tamanho da sala; bots ou ajustar
+    async function salaCom(n, cast0 = 0) {
+      const host = await cliente(porta); host.enviar({ t: 'create', castIdx: cast0 });
+      const wh = await host.proximo('welcome'); assert.equal(wh.roomSize, 6);
+      const guests = [];
+      for (let i = 1; i < n; i++) { const c = await cliente(porta); c.enviar({ t: 'join', code: wh.code, castIdx: cast0 + i }); await c.proximo('welcome'); guests.push(c); }
+      await espera(30); host.mensagens.length = 0; guests.forEach(c => c.mensagens.length = 0);
+      return { host, wh, guests, todos: [host, ...guests] };
+    }
+    async function fimCorrida(todos) { todos.forEach(c => c.enviar({ t: 'raceEnd' })); await espera(40); todos.forEach(c => c.mensagens.length = 0); }
+
+    { // n. seletor só do anfitrião, refletido em tempo real; teto do tamanho
+      const { host, wh, guests } = await salaCom(2);
+      guests[0].enviar({ t: 'roomSize', size: 4 });
+      assert.match((await guests[0].proximo('notice')).msg, /anfitrião/);
+      host.enviar({ t: 'roomSize', size: 4 });
+      assert.equal((await guests[0].proximo('lobby')).roomSize, 4);
+      assert.equal((await host.proximo('lobby')).roomSize, 4);
+      host.enviar({ t: 'roomSize', size: 7 }); assert.equal((await host.proximo('notice')).t, 'notice');
+      host.enviar({ t: 'roomSize', size: 1 }); assert.equal((await host.proximo('notice')).t, 'notice');
+      // enche até 4 e o 5º humano é recusado com sala cheia
+      const extras = [];
+      for (let i = 2; i < 4; i++) { const c = await cliente(porta); c.enviar({ t: 'join', code: wh.code, castIdx: i }); await c.proximo('welcome'); extras.push(c); }
+      const quinto = await cliente(porta); quinto.enviar({ t: 'join', code: wh.code, castIdx: 9 });
+      assert.match((await quinto.proximo('reject')).msg, /cheia \(4\/4\)/); quinto.fecha();
+      // não reduz abaixo dos presentes
+      host.enviar({ t: 'roomSize', size: 3 });
+      assert.match((await host.proximo('notice')).msg, /menor/);
+      // cheia no tamanho escolhido: larga direto, sem pergunta
+      host.enviar({ t: 'start' }); const st = await host.proximo('start');
+      assert.equal(st.grid.length, 4); assert.equal(st.grid.every(g => g.kind === 'human'), true);
+      console.log('n. seletor do anfitrião, reflexo, teto e largada direta: OK');
+      [host, ...guests, ...extras].forEach(c => c.fecha()); await espera(130);
+    }
+    { // o. 3 humanos em sala de 6: pergunta e bots completam o grid
+      const { host, guests, todos } = await salaCom(3);
+      guests[0].enviar({ t: 'start', fill: 'bots' });
+      assert.match((await guests[0].proximo('notice')).msg, /anfitrião/);
+      host.enviar({ t: 'start' }); const conf = await host.proximo('confirmStart');
+      assert.deepEqual([conf.humanos, conf.roomSize, conf.bots], [3, 6, 3]);
+      host.enviar({ t: 'start', fill: 'talvez' }); // fill inválido não larga, pergunta de novo
+      assert.equal((await host.proximo('confirmStart')).bots, 3);
+      host.enviar({ t: 'start', fill: 'bots' }); const st = await host.proximo('start');
+      assert.equal(st.grid.length, 6);
+      assert.equal(st.grid.filter(g => g.kind === 'human').length, 3);
+      assert.equal(st.grid.filter(g => g.kind === 'ai').length, 3);
+      await fimCorrida(todos);
+      console.log('o. pergunta bots/ajustar e completar com bots: OK');
+      todos.forEach(c => c.fecha()); await espera(130);
+    }
+    { // p. ajustar: grid só de humanos e tamanho vira o número presente
+      const { host, wh, guests, todos } = await salaCom(3);
+      host.enviar({ t: 'start' }); await host.proximo('confirmStart');
+      host.enviar({ t: 'start', fill: 'adjust' }); const st = await host.proximo('start');
+      assert.equal(st.grid.length, 3); assert.equal(st.grid.every(g => g.kind === 'human'), true);
+      await fimCorrida(todos);
+      // tamanho virou 3: 4º humano recusado; revanche cheia larga direto
+      const quarto = await cliente(porta); quarto.enviar({ t: 'join', code: wh.code, castIdx: 9 });
+      assert.match((await quarto.proximo('reject')).msg, /cheia \(3\/3\)/); quarto.fecha();
+      host.enviar({ t: 'start' }); assert.equal((await host.proximo('start')).grid.length, 3);
+      await fimCorrida(todos);
+      console.log('p. ajustar para os presentes e revanche no novo tamanho: OK');
+      todos.forEach(c => c.fecha()); await espera(130);
+    }
+    { // q. cancelar não larga; revanche mantém tamanho e pergunta se alguém saiu
+      const { host, guests, todos } = await salaCom(3);
+      host.enviar({ t: 'roomSize', size: 4 }); await guests[0].proximo('lobby'); await host.proximo('lobby');
+      host.enviar({ t: 'start' }); assert.equal((await host.proximo('confirmStart')).bots, 1);
+      host.enviar({ t: 'startCancel' }); await espera(60);
+      assert.equal(host.mensagens.some(x => x.t === 'start'), false);
+      assert.equal(guests[0].mensagens.some(x => x.t === 'start'), false);
+      host.mensagens.length = 0;
+      host.enviar({ t: 'start', fill: 'bots' }); assert.equal((await host.proximo('start')).grid.length, 4);
+      await fimCorrida(todos);
+      // um sai; revanche mantém 4 e pergunta de novo (2 humanos, 2 bots)
+      guests[1].enviar({ t: 'bye' }); await espera(60); host.mensagens.length = 0;
+      host.enviar({ t: 'start' }); const conf = await host.proximo('confirmStart');
+      assert.deepEqual([conf.humanos, conf.roomSize, conf.bots], [2, 4, 2]);
+      host.enviar({ t: 'start', fill: 'adjust' }); assert.equal((await host.proximo('start')).grid.length, 2);
+      console.log('q. cancelar, revanche mantém tamanho e pergunta de novo: OK');
+      [host, guests[0]].forEach(c => c.fecha()); await espera(130);
+    }
+    { // r. promoção de anfitrião preserva o tamanho e o novo anfitrião manda
+      const { host, guests } = await salaCom(3);
+      host.enviar({ t: 'roomSize', size: 5 }); await guests[0].proximo('lobby');
+      host.fecha(); const prom = await guests[0].proximo('hostChanged', 2000);
+      assert.equal(prom.roomSize, 5);
+      await espera(60); guests.forEach(c => c.mensagens.length = 0);
+      guests[0].enviar({ t: 'roomSize', size: 3 });
+      assert.equal((await guests[1].proximo('lobby')).roomSize, 3);
+      guests[0].enviar({ t: 'start' }); const conf = await guests[0].proximo('confirmStart');
+      assert.deepEqual([conf.humanos, conf.roomSize], [2, 3]);
+      guests[0].enviar({ t: 'start', fill: 'bots' });
+      assert.equal((await guests[0].proximo('start')).grid.length, 3);
+      console.log('r. promoção preserva tamanho, novo anfitrião escolhe e larga: OK');
+      guests.forEach(c => c.fecha()); await espera(130);
+    }
+
     console.log('\nTodos os testes passaram.');
   } finally { await new Promise(r => servidor.closeAll(r)); fs.rmSync(tmp, { recursive: true, force: true }); }
 })().catch(err => { console.error(err.stack || err); process.exitCode = 1; });

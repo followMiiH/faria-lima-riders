@@ -475,6 +475,8 @@
     min-height: 48px; border-radius: 12px; border: 2px solid #3a4a61; background: #101c2e;
     color: #f5f7fa; padding: .35rem .7rem; font: inherit; font-size: .92rem; font-weight: 800; min-width: 0; width: 100%;
   }
+  .lobby-ask { display: grid; gap: .55rem; margin: .8rem 0; background: #182233; border: 2px solid #ffc627; border-radius: 13px; padding: .8rem; }
+  .lobby-ask p { margin: 0; font-weight: 800; line-height: 1.45; }
   .lobby-status { min-height: 1.3em; margin: .55rem 0 0; color: #cfe0f4; font-size: .87rem; font-weight: 700; line-height: 1.45; }
   .lobby-error {
     display: none; margin-top: .7rem; background: #3a1a16; border: 2px solid #ff8a75;
@@ -616,7 +618,7 @@
             </button>
             <button type="button" class="cover-btn amigos" id="btn-mode-amigos">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5h-13z"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.8 15.2c2.6.3 4.3 1.8 4.7 4.8h-4.2c-.2-2-.6-3.6-1.6-4.9.4.1.7.1 1.1.1z"/></svg>
-              Jogar com seus amigos<small>sala online · até 6 amigos + IA</small>
+              Jogar com seus amigos<small>sala online · 2 a 6 jogadores</small>
             </button>
           </div>
           <button type="button" class="help-link" id="btn-help">Como jogar</button>
@@ -657,7 +659,7 @@
           <li>Desvie de <b>ciclistas em sentido contrário, pedestres, e-bikes, carros, ônibus e postes</b>. Colisão justa: só bate se encostar de verdade — passar raspando enche a carga do turbo.</li>
           <li><b>Rachadura, poça, tampa, galho, buraco e cone</b> dá para desviar <b>ou pular</b> (bunny hop): pulo limpo rende carga de estilo, drift no ar rende mais.</li>
           <li>O <b>turbo tem carga finita</b> e não regenera sozinho: pegue as <b>latas de energético</b> na faixa para recarregar — <b>todos podem pegar, quem passar primeiro leva</b> (os rivais também disputam!). Sem carga, sem turbo — e a tela nunca treme. Ao acionar o turbo e na largada, o corredor dá <b>uma agachadinha para pegar embalo</b> e mantém a postura inclinada enquanto o turbo durar, com os pés sempre no deck.</li>
-          <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Até <b>6 amigos</b> na mesma corrida — o que faltar, a IA completa o grid. Todos largam juntos, na mesma pista, e as latas continuam disputadas: quem passar primeiro leva.</li>
+          <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas continuam disputadas: quem passar primeiro leva.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
         <div class="controls-grid">
@@ -696,7 +698,7 @@
         <p class="game-kicker">FARIA RIDERS CONDADO · ONLINE</p>
         <h1>Jogar com seus amigos</h1>
         <div id="lobby-home">
-          <p class="lead">Crie uma sala privada e mande o link de convite para a galera — ou o código, para digitar aqui. Até <b>6 amigos</b> correm juntos nos 1.000 m — o que faltar no grid, a IA completa. Você entra com o corredor escolhido na tela inicial e pode trocar na sala.</p>
+          <p class="lead">Crie uma sala privada e mande o link de convite para a galera — ou o código, para digitar aqui. Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>, para correr juntos nos 1.000 m. Se faltar gente na largada, dá para completar com bots ou ajustar para os amigos presentes. Você entra com o corredor escolhido na tela inicial e pode trocar na sala.</p>
           <div class="lobby-actions">
             <button type="button" class="start-btn" id="btn-lobby-create">CRIAR SALA</button>
             <div class="lobby-join">
@@ -718,6 +720,22 @@
           <div class="lobby-cast-row">
             <label for="lobby-cast-select">Seu corredor</label>
             <select class="lobby-select" id="lobby-cast-select" aria-label="Trocar seu corredor na sala"></select>
+          </div>
+          <div class="lobby-cast-row">
+            <label for="lobby-size-select">Jogadores na sala</label>
+            <select class="lobby-select" id="lobby-size-select" aria-label="Quantos jogadores terão na sala (só o anfitrião escolhe)">
+              <option value="2">2 jogadores</option>
+              <option value="3">3 jogadores</option>
+              <option value="4">4 jogadores</option>
+              <option value="5">5 jogadores</option>
+              <option value="6" selected>6 jogadores</option>
+            </select>
+          </div>
+          <div class="lobby-ask hidden" id="lobby-ask" role="alertdialog" aria-label="Falta gente na sala: completar com bots ou ajustar?">
+            <p id="lobby-ask-text"></p>
+            <button type="button" class="start-btn" id="btn-ask-bots">COMPLETAR COM BOTS</button>
+            <button type="button" class="ghost-btn" id="btn-ask-adjust">AJUSTAR</button>
+            <button type="button" class="ghost-btn" id="btn-ask-wait">ESPERAR MAIS GENTE</button>
           </div>
           <button type="button" class="start-btn" id="btn-lobby-start">LARGAR</button>
           <p class="note" id="lobby-wait" style="text-align:center"></p>
@@ -6740,7 +6758,7 @@
      Estrutura pronta p/ equipes depois: cada jogador/grid já
      carrega team: null — o modo é todos contra todos. */
   var mp = {
-    active: false, isHost: false, ws: null, code: null, myId: null,
+    active: false, isHost: false, ws: null, code: null, myId: null, roomSize: 6,
     token: null, players: [], racing: false,
     racerById: {}, remoteStates: {}, lastSend: 0,
     connecting: false, leaving: false, pending: null,
@@ -6804,10 +6822,14 @@
         (you ? "<span class='lobby-badge you'>Você</span>" : "") +
         "</div>";
     }).join("");
-    var aiCount = 6 - mp.players.length;
+    var aiCount = Math.max(0, mp.roomSize - mp.players.length);
     if (aiCount > 0) {
-      html += "<div class='lobby-empty'>" + mp.players.length + "/6 na sala — a IA completa o grid com " +
-        aiCount + (aiCount === 1 ? " rival" : " rivais") + "</div>";
+      html += "<div class='lobby-empty'>" + mp.players.length + "/" + mp.roomSize +
+        " na sala — faltam " + aiCount + (aiCount === 1 ? " vaga" : " vagas") +
+        ". Ao largar, o anfitrião escolhe completar com bots ou ajustar.</div>";
+    } else {
+      html += "<div class='lobby-empty'>Sala cheia: " + mp.players.length + "/" +
+        mp.roomSize + " — todo mundo a bordo!</div>";
     }
     lobbyEl("lobby-players").innerHTML = html;
     // troca de corredor: quem já está na sala fica indisponível
@@ -6821,21 +6843,28 @@
         (taken[i] ? " (já na sala)" : "") + "</option>";
     }).join("");
     sel.value = String(me ? me.castIdx : picks[0]);
+    var sizeSel = lobbyEl("lobby-size-select");
+    sizeSel.value = String(mp.roomSize);
+    sizeSel.disabled = !mp.isHost;
+    sizeSel.title = mp.isHost
+      ? "Você escolhe quantos jogadores terão na sala"
+      : "O anfitrião escolhe quantos jogadores terão na sala";
     var startBtn = lobbyEl("btn-lobby-start");
     if (mp.isHost) {
       startBtn.classList.remove("hidden");
       startBtn.disabled = mp.players.length < 2;
       startBtn.textContent = mp.players.length < 2
         ? "AGUARDANDO AMIGOS…"
-        : "LARGAR · " + mp.players.length + " AMIGOS" +
-          (aiCount > 0 ? " + " + aiCount + " IA" : "");
+        : "LARGAR · " + mp.players.length + " DE " + mp.roomSize;
       lobbyEl("lobby-wait").textContent = mp.players.length < 2
         ? "Mande o link de convite para pelo menos um amigo entrar."
-        : "Todo mundo larga junto, na mesma pista. Revanche na mesma sala depois.";
+        : aiCount > 0
+          ? "Sala para " + mp.roomSize + ": ao largar, você escolhe completar com bots ou ajustar para os " + mp.players.length + " presentes."
+          : "Sala cheia! Todo mundo larga junto, na mesma pista. Revanche na mesma sala depois.";
     } else {
       startBtn.classList.add("hidden");
       lobbyEl("lobby-wait").textContent =
-        "Você está na sala! O anfitrião aperta LARGAR e todo mundo sai junto.";
+        "Você está na sala para " + mp.roomSize + " jogadores! O anfitrião aperta LARGAR e todo mundo sai junto.";
     }
   }
   function syncMyCast(idx) {
@@ -6869,7 +6898,8 @@
     var ws = mp.ws;
     if (mp.reconnectTimer) clearTimeout(mp.reconnectTimer);
     if (mp.connectTimer) clearTimeout(mp.connectTimer);
-    mp.active = false; mp.isHost = false; mp.ws = null; mp.code = null;
+    mp.active = false; mp.isHost = false; mp.ws = null; mp.code = null; mp.roomSize = 6;
+    lobbyEl("lobby-ask").classList.add("hidden");
     mp.myId = null; mp.token = null; mp.players = [];
     mp.racing = false; mp.remoteStates = {}; mp.connecting = false;
     mp.pending = null; mp.reconnectTimer = null; mp.connectTimer = null;
@@ -7025,6 +7055,7 @@
       mp.active = true; mp.isHost = !!msg.isHost;
       mp.code = msg.code; mp.myId = msg.myId; mp.token = msg.token;
       mp.players = msg.players || [];
+      if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       mp.pending = null; mp.reconnectDeadline = 0; mp.reconnectDelay = 1000;
       if (mp.connectTimer) clearTimeout(mp.connectTimer);
       setConnecting(false);
@@ -7047,6 +7078,7 @@
       var before = {};
       mp.players.forEach(function (pl) { before[pl.id] = true; });
       mp.players = msg.players || [];
+      if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       var me2 = myPlayer();
       if (me2) { mp.isHost = !!me2.host; syncMyCast(me2.castIdx); }
       renderLobby();
@@ -7096,8 +7128,12 @@
         r.left = true;
         toast(r.color.name + " saiu da corrida", "#ff8a75");
       }
+    } else if (msg.t === "confirmStart") {
+      if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
+      showAskStart(msg.humanos, msg.roomSize, msg.bots);
     } else if (msg.t === "hostChanged") {
       mp.players = msg.players || mp.players;
+      if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       var wasHost = mp.isHost;
       mp.isHost = msg.hostId === mp.myId;
       if (mp.isHost && !wasHost) {
@@ -7139,19 +7175,41 @@
   }
 
   /* --- corrida sincronizada --- */
-  function hostStartRace() {
-    if (!mp.active || !mp.isHost) return;
-    var connected = mp.players.filter(function (pl) {
+  function connectedCount() {
+    return mp.players.filter(function (pl) {
       return pl.connected !== false;
     }).length;
+  }
+  // V2-03: faltando gente para o tamanho da sala, pergunta antes de
+  // largar — completar com bots, ajustar ou esperar mais gente.
+  function showAskStart(humanos, roomSize, bots) {
+    if (!mp.isHost) return;
+    humanos = typeof humanos === "number" ? humanos : connectedCount();
+    roomSize = typeof roomSize === "number" ? roomSize : mp.roomSize;
+    bots = typeof bots === "number" ? bots : roomSize - humanos;
+    lobbyEl("lobby-ask-text").textContent =
+      "A sala é para " + roomSize + " jogadores, mas só tem " + humanos +
+      " aqui. Completar com " + bots + (bots === 1 ? " bot" : " bots") +
+      ", ajustar para correr só com os " + humanos + " presentes, ou esperar mais gente?";
+    lobbyEl("btn-ask-adjust").textContent = "AJUSTAR PARA " + humanos;
+    lobbyEl("lobby-ask").classList.remove("hidden");
+    resultEl.classList.add("hidden");
+    openLobby();
+  }
+  function hideAskStart() { lobbyEl("lobby-ask").classList.add("hidden"); }
+  function hostStartRace() {
+    if (!mp.active || !mp.isHost) return;
+    var connected = connectedCount();
     if (connected < 2) {
       toast("Chame pelo menos um amigo para largar!", "#ffe9a8");
       lobbyStatus("Mande o código para pelo menos um amigo entrar.");
       return;
     }
     ensureAudio();
-    // o servidor monta o grid (amigos + IA até 6) e avisa todos
-    // ao mesmo tempo; a contagem começa junta em todo mundo
+    if (connected < mp.roomSize) { showAskStart(connected); return; }
+    hideAskStart();
+    // sala cheia no tamanho escolhido: larga direto, sem pergunta.
+    // O servidor monta o grid e avisa todos ao mesmo tempo.
     mpSend({ t: "start" });
     lobbyStatus("Largando…");
   }
@@ -7257,6 +7315,27 @@
     toast("Você saiu da sala", "#ffe9a8");
   });
   lobbyEl("btn-lobby-start").addEventListener("click", hostStartRace);
+  lobbyEl("lobby-size-select").addEventListener("change", function () {
+    if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
+    mpSend({ t: "roomSize", size: Number(this.value) });
+    lobbyStatus("Mudando a sala para " + this.value + " jogadores…");
+  });
+  lobbyEl("btn-ask-bots").addEventListener("click", function () {
+    hideAskStart(); ensureAudio();
+    mpSend({ t: "start", fill: "bots" });
+    lobbyStatus("Largando com bots completando o grid…");
+  });
+  lobbyEl("btn-ask-adjust").addEventListener("click", function () {
+    hideAskStart(); ensureAudio();
+    mpSend({ t: "start", fill: "adjust" });
+    lobbyStatus("Largando só com os amigos presentes…");
+  });
+  lobbyEl("btn-ask-wait").addEventListener("click", function () {
+    hideAskStart();
+    mpSend({ t: "startCancel" });
+    lobbyStatus("Beleza, esperando mais gente entrar na sala.");
+    renderLobby();
+  });
   lobbyEl("btn-lobby-copy").addEventListener("click", function () {
     var btn = this;
     var text = "🏁 Bora correr no Faria Riders Condado! Entra direto na minha sala pelo link: " +
