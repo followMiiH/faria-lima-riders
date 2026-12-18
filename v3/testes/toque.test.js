@@ -60,3 +60,60 @@ const { createTouchTracker, createJumpLatch } = new Function(
   assert.ok(html.includes('jumpLatch.clear()'), 'largada limpa registro antigo');
   console.log('aj. fiação dos botões de toque: OK');
 }
+
+// ak. setinhas exclusivas: sequência do iPhone (pointerup perdido)
+{
+  const iniS = html.indexOf('  function createSteering(onChange) {');
+  const fimS = html.indexOf('  function createJumpLatch() {', iniS);
+  assert.ok(iniS >= 0 && fimS > iniS, 'createSteering encontrado');
+  const { createSteering: cs } = new Function(
+    'createTouchTracker',
+    html.slice(iniS, fimS) + '\nreturn { createSteering };'
+  )(createTouchTracker);
+  const estados = [];
+  const st = cs((l, r) => estados.push([l, r]));
+  st.press('left', 1); // dedo em ◀
+  assert.deepEqual(st.state(), { left: true, right: false });
+  // pointerup de ◀ se perde no iOS; jogador toca ▶: última vence
+  st.press('right', 2);
+  assert.deepEqual(st.state(), { left: false, right: true }, 'só ▶ ativa');
+  st.release('right', 2); // soltar limpa tudo
+  assert.deepEqual(st.state(), { left: false, right: false });
+  // e o caminho contrário
+  st.press('right', 3); st.press('left', 4);
+  assert.deepEqual(st.state(), { left: true, right: false }, 'só ◀ ativa');
+  // limpeza total (blur/visibilidade/fim de corrida)
+  st.clear();
+  assert.deepEqual(st.state(), { left: false, right: false });
+  // soltar dedo desconhecido não mexe no estado
+  st.press('left', 5); st.release('left', 99);
+  assert.deepEqual(st.state(), { left: true, right: false });
+  st.clearSide('left');
+  assert.deepEqual(st.state(), { left: false, right: false });
+  console.log('ak. setinhas exclusivas, última direção vence: OK');
+}
+
+// al. tracker.clear solta mesmo com evento perdido; multitoque intacto
+{
+  const estados = [];
+  const jump = createTouchTracker((d) => estados.push(d));
+  jump.down(1);
+  assert.equal(jump.clear(), true, 'clear solta botão travado');
+  assert.equal(jump.isDown(), false);
+  assert.equal(jump.clear(), false, 'clear sem dedo não emite');
+  assert.deepEqual(estados, [true, false]);
+  console.log('al. limpeza do rastreio por botão: OK');
+}
+
+// am. fiação: reserva de soltar e visual pelo estado real
+{
+  assert.ok(html.includes('addEventListener("touchend", touchOff)'), 'touchend reserva');
+  assert.ok(html.includes('addEventListener("touchcancel", touchOff)'), 'touchcancel reserva');
+  assert.ok(html.includes('window.addEventListener("blur", clearTouchButtons)'), 'blur limpa');
+  assert.ok(html.includes('document.addEventListener("visibilitychange"'), 'visibilidade limpa');
+  assert.ok((html.match(/clearTouchButtons\(\);/g) || []).length >= 3,
+    'largada e fim de corrida limpam os botões');
+  assert.ok(!html.includes('.touch-btn:active'), 'sem :active grudado no visual');
+  assert.ok(html.includes('.touch-btn.held'), 'visual pelo estado real');
+  console.log('am. soltar por vários caminhos e visual real: OK');
+}
