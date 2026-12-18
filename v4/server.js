@@ -112,7 +112,12 @@ function criarServidor(opcoes = {}) {
     if (dados.t === 'state' && sala.correndo) { if (!dados.s || typeof dados.s !== 'object') return; const s = { ...dados.s, id: j.id }; if (Object.entries(s).some(([k, v]) => k !== 'id' && typeof v === 'number' && !Number.isFinite(v))) return; const agora = Date.now(); if (agora - (ws.janelaState || 0) >= 1000) { ws.janelaState = agora; ws.contagem = 0; } if (++ws.contagem > 40) return; enviarParaOutros(sala, j, { t: 'states', list: [s] }); return; }
     if (dados.t === 'states' && sala.correndo && j.host && Array.isArray(dados.list)) { const list = dados.list.filter(s => s && typeof s === 'object' && Object.entries(s).every(([k, v]) => k === 'id' || (typeof v !== 'number' || Number.isFinite(v)))); enviarParaOutros(sala, j, { t: 'states', list }); return; }
     if (dados.t === 'can' && sala.correndo && j.host) { const chave = String(dados.can) + ':' + String(dados.winner); if (sala.cans.has(chave)) return; sala.cans.add(chave); enviarParaOutros(sala, j, { t: 'can', can: dados.can, winner: dados.winner, charge: dados.charge, impulse: dados.impulse }); return; }
-    if (dados.t === 'rocket' && sala.correndo && j.host) { const chave = String(dados.item) + ':' + String(dados.winner); if (sala.rockets.has(chave)) return; sala.rockets.add(chave); enviarParaOutros(sala, j, { t: 'rocket', item: dados.item, winner: dados.winner }); return; }
+    // V4-04 especial: consumido ao ser pego (dedupe só pelo item,
+    // some para todos); pedido de uso do convidado vai à sala com
+    // o remetente e só o anfitrião valida/confirma no rocketuse.
+    if (dados.t === 'rocket' && sala.correndo && j.host) { const chave = 'item:' + String(dados.item); if (sala.rockets.has(chave)) return; sala.rockets.add(chave); enviarParaOutros(sala, j, { t: 'rocket', item: dados.item, winner: dados.winner }); return; }
+    if (dados.t === 'rocketreq' && sala.correndo) { enviarParaOutros(sala, j, { t: 'rocketreq', from: j.id }); return; }
+    if (dados.t === 'rocketuse' && sala.correndo && j.host) { const chave = 'use:' + String(dados.who); if (sala.rockets.has(chave)) return; sala.rockets.add(chave); enviarParaOutros(sala, j, { t: 'rocketuse', who: dados.who }); return; }
     // V4-03 itens: eventos decididos pelo anfitrião (caixa, uso,
     // acerto) repassados com dedupe pela sequência; o pedido de
     // uso do convidado vai para a sala com o remetente, e só o
