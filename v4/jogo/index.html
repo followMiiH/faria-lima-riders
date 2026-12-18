@@ -96,6 +96,13 @@
   .touch-btn.item { font-size: .62rem; letter-spacing: .04em; }
   .touch-btn.item.has-item { background: rgba(55,200,217,.92); color: #06222b;
     border-color: #bdf3ff; font-size: 1.5rem; }
+  /* botão do especial (V4-04): ao lado do item, dourado quando
+     o foguete está guardado; apagado sem especial */
+  .touch-btn.item.rocket { opacity: .45; font-size: 1.15rem; }
+  .touch-btn.item.rocket.has-rocket { opacity: 1;
+    background: rgba(255,198,39,.95); color: #191204;
+    border-color: #fff3c4; font-size: 1.5rem;
+    box-shadow: 0 0 14px rgba(255,198,39,.75); }
   @media (max-width: 640px) {
     #touch { padding-left: .55rem; padding-right: .55rem; }
     #touch .cluster { gap: .45rem; }
@@ -685,6 +692,7 @@
       </div>
       <div class="cluster item-cluster">
         <button class="touch-btn small item" id="t-item" aria-label="Usar item guardado">ITEM</button>
+        <button class="touch-btn small item rocket" id="t-rocket" aria-label="Sem item especial guardado">🚀</button>
       </div>
       <div class="cluster">
         <button class="touch-btn small" id="t-brake" aria-label="Frear ou derrapar">FREIO<br>DRIFT</button>
@@ -777,7 +785,7 @@
           <li>Desvie de <b>ciclistas em sentido contrário, pedestres, e-bikes, carros, ônibus e postes</b>. Colisão justa: só bate se encostar de verdade — passar raspando enche a carga do turbo.</li>
           <li><b>Rachadura, poça, tampa, galho, buraco e cone</b> dá para desviar <b>ou pular</b> (bunny hop): pulo limpo rende carga de estilo, drift no ar rende mais.</li>
           <li>O <b>turbo tem carga finita</b> e não regenera sozinho: pegue as <b>latas de energético</b> na faixa para recarregar — <b>elas não somem: cada corredor pega a mesma lata uma vez</b>, e <b>quem está mais atrás recebe mais energia</b> (o líder ganha pouco, quem está bem atrás enche a carga), para a corrida ficar mais equilibrada. Sem carga, sem turbo — e a tela nunca treme. Ao acionar o turbo e na largada, o corredor dá <b>uma agachadinha para pegar embalo</b> e mantém a postura inclinada enquanto o turbo durar, com os pés sempre no deck.</li>
-          <li><b>Item especial — foguete:</b> três itens dourados raros na pista. Quem passa por um <b>troca o veículo por um foguete brilhando por 10 segundos</b>, flutuando e <b>sem colidir com obstáculos, objetos nem outros jogadores</b> — atravessa tudo sem perder velocidade. A contagem aparece na tela e, ao fim, pousa suave de volta ao veículo normal. Cada corredor pega cada item uma vez.</li>
+          <li><b>Item especial — foguete:</b> três itens dourados raros na pista, <b>cada pessoa pega no máximo um por corrida</b> e o item <b>some para todos</b> ao ser pego. Pegar <b>guarda</b> o especial: toque no botão <b>🚀</b> ao lado do botão ITEM (ou aperte <kbd>R</kbd>) <b>quando quiser</b> para trocar o veículo por um foguete brilhando por <b>10 segundos</b>, flutuando e <b>sem colidir com obstáculos, objetos nem outros jogadores</b>. A contagem aparece na tela e, ao fim, pousa suave de volta ao veículo normal.</li>
           <li><b>Caixas de item:</b> passe por uma caixa para guardar um item — <b>quem está na metade da frente recebe casca de banana</b> (solta atrás; quem passar por cima escorrega e rodopia) e <b>quem está na metade de trás recebe um capacete</b> para jogar no jogador da frente. Um item por vez; toque no botão <b>ITEM</b> (ou aperte <kbd>Q</kbd>) para usar. Dá para desviar da banana ou pular por cima — e de foguete ninguém é afetado.</li>
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas não somem: cada um pega a sua, com mais energia para quem está atrás.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
@@ -1347,17 +1355,29 @@
   }
   function canKeyOf(r) { return r.netId || ("local-" + r.idx); }
   function canTakenBy(cn, r) { return !!(cn.takenBy && cn.takenBy[canKeyOf(r)]); }
-  /* Foguete invulnerável (V4-02): item especial raro; ao coletar,
-     o corredor troca o veículo por um foguete brilhando por
-     10 segundos, flutuando e sem colidir com obstáculos, objetos
-     nem outros jogadores. Sem ganho de velocidade: direção e
-     ritmo continuam os mesmos, só atravessa tudo. Pegar outro
-     item durante o efeito renova os 10 segundos. */
+  /* Foguete invulnerável (V4-02/V4-04): três itens especiais
+     por corrida, consumidos ao serem pegos (somem para todos),
+     no máximo um por pessoa. Pegar guarda o especial; usar
+     (botão 🚀 ou tecla R) troca o veículo por um foguete
+     brilhando por 10 segundos, flutuando e sem colidir com
+     obstáculos, objetos nem outros jogadores. Sem ganho de
+     velocidade: direção e ritmo continuam os mesmos. */
   var ROCKET_TIME = 10;       // duração do efeito (s)
   var ROCKET_RADIUS = 0.72;   // raio lateral de coleta (m, generoso)
   function activateRocket(r) {
-    r.rocketT = ROCKET_TIME; // renova se já estava de foguete
-    r.rockets = (r.rockets || 0) + 1;
+    r.rocketT = ROCKET_TIME;
+  }
+  /* Critério do bot para usar o especial guardado: trecho com
+     vários obstáculos/bananas logo à frente ou bem atrás do
+     líder; guardando há muito tempo, usa mesmo assim para não
+     terminar a corrida com o foguete no bolso. */
+  function rocketUseWorthIt(r, leaderDist, threatsAhead) {
+    if (!r.rocketHeld || r.finished) return false;
+    if (threatsAhead >= 3) return true;
+    if (leaderDist - r.dist > 45) return true;
+    if (r.rocketHeldT > 22 && r.dist > 500) return true;
+    if (r.dist > TRACK - 160) return true; // reta final: usa ou perde
+    return false;
   }
   function tickRocket(r, dt) {
     if (!(r.rocketT > 0)) { r.rocketT = 0; return false; }
@@ -2080,11 +2100,11 @@
     return cans;
   })();
 
-  /* Itens especiais do foguete (V4-02): só três por corrida,
-     dourados e visíveis de longe, em posições validadas longe de
-     obstáculos, latas, cruzamentos e da ilha. Como as latas, o
-     item não some: cada corredor coleta uma vez (translúcido na
-     tela de quem já pegou), para o líder não monopolizar. */
+  /* Itens especiais do foguete (V4-02/V4-04): só três por
+     corrida, dourados e visíveis de longe, em posições validadas
+     longe de obstáculos, latas, cruzamentos e da ilha. Cada um
+     é consumido ao ser pego (some para todos) e cada pessoa
+     pega no máximo um por corrida. */
   var ROCKETS = (function buildRockets() {
     var rnd = mulberry32(20261218);
     var items = [];
@@ -2119,7 +2139,7 @@
                   Math.abs(o.x - laneTries[li]) < TYPES[o.type].halfM + RACER_HALF + 0.55) clear = false;
             }
             if (clear) {
-              placed = { dist: tries[ti], x: laneTries[li], seed: rnd() * 10, takenBy: {} };
+              placed = { dist: tries[ti], x: laneTries[li], seed: rnd() * 10, taken: false };
               break;
             }
           }
@@ -2537,6 +2557,7 @@
       drifting: false, driftCharge: 0, driftDir: 0, boostTimer: 0, prevBrake: false, boosting: false,
       prevBoostIn: false, crouchT: 0, prevLaunchCrouch: false, boostLeanK: 0, fovK: 0,
       noChargeFlash: 0, noChargeToastT: 0, canWarned: false, rocketT: 0, rockets: 0,
+      rocketHeld: false, rocketTaken: false, rocketHeldT: 0, rocketReqT: 0, prevRocketIn: false,
       heldItem: null, itemHeldT: 0, itemReqT: 0, prevItemIn: false, spinT: 0, itemHits: 0,
       jumpY: 0, prevJumpY: 0, jumpV: 0, airborne: false, prevJump: false, jumpBuffer: 0,
       landSquash: 0, airDrift: false, airDriftTimer: 0, jumps: 0, cleared: 0,
@@ -2552,7 +2573,7 @@
     // 3,5 m. Humanos na última fileira, rivais à frente.
     obstacles.forEach(function (o) { o.hitFlags = {}; o.nearFlags = {}; o.jumpFlags = {}; });
     CANS.forEach(function (cn) { cn.takenBy = {}; });
-    ROCKETS.forEach(function (rk) { rk.takenBy = {}; }); // coleta por corredor, zerada a cada largada
+    ROCKETS.forEach(function (rk) { rk.taken = false; }); // especiais de volta a cada largada
     resetItems();
     var rivalSlots = [
       { x: -0.65, dist: -2,   skill: 0.965 },
@@ -2602,7 +2623,7 @@
     racers = []; particles = []; finishTimer = -1;
     obstacles.forEach(function (o) { o.hitFlags = {}; o.nearFlags = {}; o.jumpFlags = {}; });
     CANS.forEach(function (cn) { cn.takenBy = {}; });
-    ROCKETS.forEach(function (rk) { rk.takenBy = {}; });
+    ROCKETS.forEach(function (rk) { rk.taken = false; });
     resetItems();
     var ordered = grid.slice().sort(function (a, b) {
       var rank = function (g) { return g.id === mp.myId ? 0 : g.kind === "human" ? 1 : 2; };
@@ -2649,6 +2670,7 @@
       r.rocketT = Math.max(0, (r.net.rk || 0) - age);
       r.spinT = Math.max(0, (r.net.sp || 0) - age);
       r.heldItem = r.net.it === 1 ? "banana" : r.net.it === 2 ? "capacete" : null;
+      r.rocketHeld = !!r.net.ri;
       r.airborne = r.jumpY > 0.02;
     }
     r.boostLeanK += ((r.boosting && !r.airborne ? 1 : 0) - r.boostLeanK) * Math.min(1, dt * 6);
@@ -2798,10 +2820,27 @@
     el.classList.toggle("has-item", !!item);
     el.setAttribute("aria-label", item
       ? "Usar item guardado: " + itemLabel(item) : "Sem item guardado");
+    updateRocketButton();
+  }
+  /* Botão do especial (V4-04): ao lado do item, dourado quando
+     o foguete está guardado; toque ativa os 10 segundos. */
+  function updateRocketButton() {
+    var el = document.getElementById("t-rocket");
+    if (!el) return;
+    var me = racers[0];
+    var held = !!(me && me.human && me.rocketHeld);
+    el.classList.toggle("has-rocket", held);
+    el.setAttribute("aria-label", held
+      ? "Usar item especial: foguete de 10 segundos"
+      : "Sem item especial guardado");
   }
   document.getElementById("t-item").addEventListener("pointerdown", function (e) {
     e.preventDefault();
     if (state === "racing" && racers[0]) requestUseItem(racers[0]);
+  });
+  document.getElementById("t-rocket").addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (state === "racing" && racers[0]) requestUseRocket(racers[0]);
   });
   // soltar garantido: foco/visibilidade perdidos limpam os botões
   window.addEventListener("blur", clearTouchButtons);
@@ -3107,12 +3146,12 @@
         brake: keys.KeyS || (mode === 1 && keys.ArrowDown) || touch.brake,
         boost: keys.ShiftLeft || keys.ShiftRight || touch.boost,
         jump: keys.Space || keys.KeyE || touch.jump || jumpLatch.consume(),
-        item: keys.KeyQ
+        item: keys.KeyQ, rocket: keys.KeyR
       };
     }
     return { accel: keys.ArrowUp, left: keys.ArrowLeft, right: keys.ArrowRight, brake: keys.ArrowDown,
              boost: keys.Enter || keys.NumpadEnter, jump: keys.Period || keys.Numpad0,
-             item: keys.Comma || keys.Numpad1 };
+             item: keys.Comma || keys.Numpad1, rocket: keys.Slash || keys.Numpad2 };
   }
 
   /* ================= audio ================= */
@@ -3318,7 +3357,9 @@
     }
     if (r.spinT > 0) r.spinT = Math.max(0, r.spinT - dt);
     if (r.heldItem) r.itemHeldT += dt;
+    if (r.rocketHeld) r.rocketHeldT += dt;
     if (r.itemReqT > 0) r.itemReqT = Math.max(0, r.itemReqT - dt);
+    if (r.rocketReqT > 0) r.rocketReqT = Math.max(0, r.rocketReqT - dt);
     var steer = 0, accelIn = false, brakeIn = false, boostIn = false, jumpIn = false;
     if (r.human) {
       var inp = humanInput(r);
@@ -3326,6 +3367,8 @@
       accelIn = !!inp.accel; brakeIn = !!inp.brake; boostIn = !!inp.boost; jumpIn = !!inp.jump;
       if (inp.item && !r.prevItemIn) requestUseItem(r);
       r.prevItemIn = !!inp.item;
+      if (inp.rocket && !r.prevRocketIn) requestUseRocket(r);
+      r.prevRocketIn = !!inp.rocket;
     } else {
       var target = -Math.sign(curvatureAt(r.dist + 25)) * 0.5 + Math.sin(raceTime * 0.32 + r.wobble) * 0.48;
       var aiAirDriftIn = false;
@@ -3385,12 +3428,13 @@
       // lata de energético: a IA busca a próxima que ela ainda não
       // pegou quando a carga está baixa e não há ameaça mandando
       // na linha (a lata não some: cada corredor coleta uma vez)
-      // item do foguete: a IA busca o próximo que ainda não pegou
-      if (!aiThreat) {
+      // especial do foguete: a IA busca o próximo ainda na pista
+      // se ela ainda não pegou o dela nesta corrida
+      if (!aiThreat && !r.rocketTaken) {
         for (var rki = 0; rki < ROCKETS.length; rki++) {
           var rk2 = ROCKETS[rki], rkdz = rk2.dist - r.dist;
           if (rkdz > 42) break;
-          if (rkdz > 1 && !canTakenBy(rk2, r)) { target = rk2.x; aiThreat = true; break; }
+          if (rkdz > 1 && !rk2.taken) { target = rk2.x; aiThreat = true; break; }
         }
       }
       // caixa de item: a IA busca a próxima se não guarda item
@@ -3439,6 +3483,27 @@
               Math.abs(ao.x - r.x) < 0.9) aiUse = true;
         }
         if (aiUse) requestUseItem(r);
+      }
+      // IA usa o especial guardado com critério simples e
+      // decisão espaçada, como o item: trecho sujo à frente,
+      // bem atrás do líder ou reta final.
+      if (r.rocketHeld && state === "racing" &&
+          hash(Math.floor(raceTime * 1.4) * 11.1 + r.idx * 7.9) < 0.5) {
+        var leaderD = r.dist, threats = 0;
+        for (var ldi = 0; ldi < racers.length; ldi++)
+          if (racers[ldi].dist > leaderD) leaderD = racers[ldi].dist;
+        for (var thi = 0; thi < obstacles.length; thi++) {
+          var thdz = obstacles[thi].dist - r.dist;
+          if (thdz > 42) break;
+          if (thdz > 0 && Math.abs(obstacles[thi].x - r.x) <
+              TYPES[obstacles[thi].type].halfM + 0.9) threats++;
+        }
+        for (var thb = 0; thb < bananas.length; thb++) {
+          var thbdz = bananas[thb].dist - r.dist;
+          if (thbdz > 0 && thbdz < 42 && Math.abs(bananas[thb].x - r.x) < 0.9)
+            threats++;
+        }
+        if (rocketUseWorthIt(r, leaderD, threats)) requestUseRocket(r);
       }
     }
     r.steerVis = steer;
@@ -3764,33 +3829,42 @@
       }
     }
   }
-  /* Coleta do item do foguete (V4-02): como as latas, o item não
-     some e cada corredor coleta uma vez; quem passa ativa na
-     hora por 10 segundos. No multiplayer só o anfitrião decide e
-     avisa a sala; o efeito também viaja no estado de rede (rk),
-     para todos verem o foguete brilhando. */
+  /* Coleta do especial do foguete (V4-04): três por corrida,
+     consumidos ao serem pegos (somem para todos), no máximo um
+     por pessoa — quem já pegou o seu passa por cima sem coletar.
+     Pegar guarda, não ativa: o uso é quando a pessoa quiser
+     (botão 🚀/tecla R; bots pelo critério). No multiplayer só o
+     anfitrião decide e avisa a sala; o guardado viaja no estado
+     de rede (ri) e o tempo ativo em rk. */
   function collectRockets() {
     if (mp.active && !mp.isHost) return;
     for (var rki = 0; rki < ROCKETS.length; rki++) {
       var rk = ROCKETS[rki];
+      if (rk.taken) continue; // consumido: some para todos
       for (var ri = 0; ri < racers.length; ri++) {
         var r = racers[ri];
-        if (r.finished || canTakenBy(rk, r)) continue;
+        if (r.finished || r.rocketTaken) continue; // um por pessoa
         if (rk.dist < r.prevDist - 2 || rk.dist > r.dist + 2) continue;
         var sweptRk = r.prevDist - RACER_DEPTH <= rk.dist + 0.3 &&
                       r.dist + RACER_DEPTH >= rk.dist - 0.3;
         if (!sweptRk) continue;
         if (Math.abs(rk.x - lateralAtDist(r, rk.dist)) >= ROCKET_RADIUS) continue;
-        rk.takenBy[canKeyOf(r)] = true;
+        rk.taken = true;
+        r.rocketTaken = true;
+        r.rocketHeld = true;
+        r.rocketHeldT = 0;
+        r.rockets = (r.rockets || 0) + 1;
         if (mp.active) mpBroadcast({ t: "rocket", item: rki, winner: r.netId });
         spawnParticles(rk.dist, rk.x, 0.8, 20,
           ["#ffc627", "#ff9a3d", "#fff3c4", "#ffffff"], 3.2, 2.8, 0.7, 0.08, 3);
-        if (r.remote) continue; // ativa no aparelho dele
-        activateRocket(r);
-        if (state === "racing" && r.human) {
-          toast("FOGUETE! 10 segundos sem colidir!", "#ffc627");
-          beep(660, 0.22, "sine", 0.09, 1760);
+        if (r.human) {
+          updateRocketButton();
+          if (state === "racing") {
+            toast("Especial guardado! Toque em 🚀 quando quiser", "#ffc627");
+            beep(660, 0.18, "sine", 0.08, 1320);
+          }
         }
+        break; // consumido: ninguém mais pega este
       }
     }
   }
@@ -3876,6 +3950,34 @@
         toast(item === "banana" ? "Casca de banana na pista!"
                                 : "Capacete voando!", "#ffc627");
         beep(560, 0.12, "sine", 0.07, 980);
+      }
+    }
+    return true;
+  }
+  /* Uso do especial guardado (V4-04): anfitrião/local decide;
+     convidado pede pelo rocketreq e só ativa quando o anfitrião
+     confirma no rocketuse, para todos verem ao mesmo tempo. */
+  function requestUseRocket(r) {
+    if (state !== "racing" || !r.rocketHeld || r.finished) return false;
+    if (mp.active && !mp.isHost) {
+      if (r.rocketReqT > 0) return false;
+      r.rocketReqT = 0.6;
+      mpSend({ t: "rocketreq" });
+      return true;
+    }
+    return hostUseRocket(r);
+  }
+  function hostUseRocket(r) {
+    if (!r.rocketHeld || r.finished) return false;
+    r.rocketHeld = false;
+    r.rocketHeldT = 0;
+    activateRocket(r);
+    if (mp.active) mpBroadcast({ t: "rocketuse", who: r.netId });
+    if (r.human) {
+      updateRocketButton();
+      if (state === "racing") {
+        toast("FOGUETE! 10 segundos sem colidir!", "#ffc627");
+        beep(660, 0.22, "sine", 0.09, 1760);
       }
     }
     return true;
@@ -6991,10 +7093,11 @@
       }
     });
     ROCKETS.forEach(function (rk) {
+      if (rk.taken) return; // consumido: some para todos
       var d = rk.dist - me.dist;
       if (d > -3 && d < 240) {
         items.push({ dz: d, kind: "rocketitem", dist: rk.dist, lane: rk.x, item: rk,
-                     faded: canTakenBy(rk, me) });
+                     faded: !!me.rocketTaken });
       }
     });
     ITEM_BOXES.forEach(function (bx) {
@@ -7064,7 +7167,7 @@
           var fs = clamp(h * 0.11, 10, 15);
           ctx.font = "800 " + fs + "px Archivo, sans-serif";
           var label = r.color.name + (r.remote ? " · amigo" : "") +
-            (r.rocketT > 0 ? " · foguete " + Math.ceil(r.rocketT) + "s" : "") +
+            (r.rocketT > 0 ? " · foguete " + Math.ceil(r.rocketT) + "s" : r.rocketHeld ? " · 🚀" : "") +
             (r.heldItem === "banana" ? " · 🍌" : r.heldItem === "capacete" ? " · 🪖" : "");
           var tw = ctx.measureText(label).width + 14;
           var ly = p.y - r.jumpY * u - rocketFloatK(r) * h * 0.34 - h - fs - 8;
@@ -7223,6 +7326,18 @@
       ctx.fillText(rkTxt, vp.x + vp.w / 2, rkY + 23 * u);
     }
 
+    // especial guardado: pill dourada acima do distintivo
+    if (r.rocketHeld) {
+      var rhTxt = "🚀 Especial · botão 🚀/R";
+      ctx.font = "800 " + 14 * u + "px Archivo, sans-serif";
+      var rhW = ctx.measureText(rhTxt).width + 28 * u;
+      var rhX = vp.x + pad, rhY = by - (r.heldItem ? 76 : 40) * u;
+      ctx.fillStyle = "rgba(120,72,10,.88)";
+      ctx.beginPath(); ctx.roundRect(rhX, rhY, rhW, 30 * u, 15 * u); ctx.fill();
+      ctx.strokeStyle = "#ffc627"; ctx.lineWidth = Math.max(1.2, 1.8 * u); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+      ctx.fillText(rhTxt, rhX + rhW / 2, rhY + 20 * u);
+    }
     // item guardado: pill acima do distintivo de posição
     if (r.heldItem) {
       var itTxt = (r.heldItem === "banana" ? "🍌 Banana" : "🪖 Capacete") +
@@ -8364,6 +8479,12 @@
       applyRocketTaken(msg.item, msg.winner);
     } else if (msg.t === "itembox") {
       applyItemBoxTaken(msg.box, msg.winner, msg.item);
+    } else if (msg.t === "rocketreq") {
+      // convidado pediu o especial: anfitrião valida e confirma
+      if (mp.isHost && msg.from && mp.racerById[msg.from])
+        hostUseRocket(mp.racerById[msg.from]);
+    } else if (msg.t === "rocketuse") {
+      applyRocketUse(msg.who);
     } else if (msg.t === "itemreq") {
       // convidado pediu para usar: anfitrião valida e confirma
       if (mp.isHost && msg.from && mp.racerById[msg.from])
@@ -8426,20 +8547,36 @@
   }
   function applyRocketTaken(itemIdx, winnerId) {
     var rk = ROCKETS[itemIdx];
-    if (!rk) return;
+    if (!rk || rk.taken) return; // consumido uma vez, para todos
     var winner = mp.racerById[winnerId];
-    if (!winner || canTakenBy(rk, winner)) return;
-    rk.takenBy[canKeyOf(winner)] = true;
+    if (!winner || winner.rocketTaken) return; // um por pessoa
+    rk.taken = true;
+    winner.rocketTaken = true;
+    winner.rocketHeld = true;
+    winner.rocketHeldT = 0;
+    winner.rockets = (winner.rockets || 0) + 1;
     spawnParticles(rk.dist, rk.x, 0.8, 20,
       ["#ffc627", "#ff9a3d", "#fff3c4", "#ffffff"], 3.2, 2.8, 0.7, 0.08, 3);
     if (winner.human) {
-      activateRocket(winner);
+      updateRocketButton();
+      if (state === "racing") {
+        toast("Especial guardado! Toque em 🚀 quando quiser", "#ffc627");
+        beep(660, 0.18, "sine", 0.08, 1320);
+      }
+    }
+  }
+  function applyRocketUse(whoId) {
+    var who = mp.racerById[whoId];
+    if (!who) return;
+    who.rocketHeld = false;
+    who.rocketHeldT = 0;
+    who.rocketT = ROCKET_TIME; // o estado de rede mantém o relógio
+    if (who.human) {
+      updateRocketButton();
       if (state === "racing") {
         toast("FOGUETE! 10 segundos sem colidir!", "#ffc627");
         beep(660, 0.22, "sine", 0.09, 1760);
       }
-    } else if (winner.puppet) {
-      winner.rocketT = ROCKET_TIME; // o estado de rede mantém o relógio
     }
   }
   function applyItemBoxTaken(boxIdx, winnerId, item) {
@@ -8555,6 +8692,7 @@
       dr: r.drifting ? 1 : 0,
       cr: Math.round(r.crouchT * 100) / 100,
       rk: Math.round((r.rocketT || 0) * 10) / 10,
+      ri: r.rocketHeld ? 1 : 0,
       it: r.heldItem === "banana" ? 1 : r.heldItem === "capacete" ? 2 : 0,
       sp: Math.round((r.spinT || 0) * 10) / 10,
       fin: r.finished ? 1 : 0,
@@ -8565,7 +8703,7 @@
     var r = mp.racerById[s.id];
     if (!r || !r.puppet || r.left) return;
     r.net = { d: s.d, x: s.x, v: s.v, jy: s.jy, lean: s.lean,
-              b: s.b, dr: s.dr, cr: s.cr, rk: s.rk || 0,
+              b: s.b, dr: s.dr, cr: s.cr, rk: s.rk || 0, ri: s.ri || 0,
               it: s.it || 0, sp: s.sp || 0, t: performance.now() };
     if (s.fin && !r.finished) {
       r.finished = true;
@@ -8923,7 +9061,7 @@
           if (r.puppet) updatePuppet(r, sdt); else updateRacer(r, sdt);
         });
         collectCans(); // lata não some: coleta por corredor, energia pela posição
-        collectRockets(); // item raro: 10 s de foguete invulnerável
+        collectRockets(); // especial raro: guarda p/ usar quando quiser
         collectItemBoxes(); // caixa: banana p/ frente, capacete p/ trás
         updateItems(sdt); // bananas/capacetes: acerto do anfitrião
         separateRacers(sdt);

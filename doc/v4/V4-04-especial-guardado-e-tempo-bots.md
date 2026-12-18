@@ -1,6 +1,6 @@
 # V4-04 — Especial guardado com botão próprio e tempo dos bots
 
-Status: aberta em 2026-12-18, após teste da Michele
+Status: concluída e publicada em 2026-12-18
 
 ## Retorno da Michele
 
@@ -28,3 +28,25 @@ Status: aberta em 2026-12-18, após teste da Michele
 - Cenários novos: item consumido some para todos; segundo item não é coletado por quem já pegou; guardar não ativa; botão ativa 10 s; bots usam; multiplayer consistente; tempos de chegada dos bots dentro da faixa esperada.
 - Suíte completa da V4 verde; site publicado e conferido; V1/V2/V3 intactas. Performance não executado.
 - Validação pela Michele: botão do especial e tempo dos bots em jogo real.
+
+## Implementação
+
+- Especial consumido ao ser pego (`rk.taken`, some para todos e não desenha), trava de um por pessoa (`rocketTaken`, reais e bots; quem já usou não pega outro), guardado sem ativar (`rocketHeld`).
+- Botão próprio 🚀 ao lado do botão ITEM (dourado quando guardado, apagado sem especial), tecla **R** no computador (E já era pulo; 2P local: `/`), pill dourada no HUD e 🚀 no rótulo de quem guarda.
+- Bots buscam o especial só se ainda não pegaram o deles e usam com critério espaçado: trecho com 3+ ameaças à frente, mais de 45 m atrás do líder, guardando há muito tempo ou reta final.
+- Multiplayer: anfitrião decide a coleta e avisa a sala (servidor deduplica só pelo item); convidado pede o uso (`rocketreq`) e ativa na confirmação do anfitrião (`rocketuse`, deduplicado por pessoa); guardado viaja no estado de rede (`ri`), tempo ativo em `rk`.
+
+## Tempo dos bots — medição
+
+Simulação automatizada de corrida completa só com bots (script real do jogo, 60 passos/s), 8 sementes × 6 bots = 48 chegadas:
+
+- **Antes** (especial ativando na coleta, coletável por todos): chegadas entre **72,5 s e 79,6 s**.
+- **Depois** (especial consumido/guardado, um por pessoa): chegadas entre **72,5 s e 81,8 s** — um pouco mais lento porque o foguete deixou de ser para todos, como esperado pelo equilíbrio novo.
+
+Conclusão: o tempo dos bots está certo (referência 75–95 s; nada perto de "minutos" — 1:16 no relógio é 76 segundos). Nenhuma mudança de velocidade dos bots foi feita. O cenário `bj` em `v4/testes/bots.test.js` guarda a faixa (65–105 s) na suíte regressiva.
+
+## Testes executados
+
+- Novos/atualizados: `foguete.test.js` as–aw revisados + bf–bi (um por pessoa, botão/tecla, critério dos bots, confirmação do anfitrião); `servidor.test.js` h2 (consumido, pedido e uso confirmado); `bots.test.js` bj (tempos de chegada).
+- Suíte completa da V4 (`npm test`) verde; JS embutido conferido; servidor local 200/`/healthz` ok; site publicado conferido. Performance não executado.
+- Pendente: validação pela Michele do botão do especial e do tempo dos bots em jogo real.
