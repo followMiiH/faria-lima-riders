@@ -67,3 +67,18 @@ const { screenModeFromStored, orientationPlan } = new Function(
   assert.ok(html.includes('tiltScheduleCalibration();'), 'neutro agendado p/ depois de assentar');
   console.log('ad. paisagem forçada no início e reaplicada no toque: OK');
 }
+
+// af. preferência local: tela/controle não trafegam na sala
+{
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  for (const termo of ['screenMode', 'controlMode', 'faria-riders-tela', 'faria-riders-controle', 'paisagem', 'inclinar']) {
+    assert.ok(!server.includes(termo), 'servidor não conhece ' + termo);
+  }
+  const envios = html.match(/mpSend\(\{[^}]*\}\)/g) || [];
+  assert.ok(envios.length > 5, 'mensagens da sala encontradas');
+  for (const envio of envios) {
+    assert.ok(!/screenMode|controlMode|paisagem|retrato|inclinar|setinhas/.test(envio),
+      'preferência local fora da rede: ' + envio);
+  }
+  console.log('af. tela/controle são locais, fora das mensagens da sala: OK');
+}
