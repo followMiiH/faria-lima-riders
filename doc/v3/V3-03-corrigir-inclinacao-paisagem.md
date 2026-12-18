@@ -1,6 +1,6 @@
 # V3-03 — Corrigir o controle por inclinação no modo paisagem
 
-Status: aberta em 2026-12-18
+Status: concluída e publicada em 2026-12-18; validação final em celular físico pela Michele
 
 ## Problema relatado
 
@@ -31,3 +31,16 @@ Se o eixo atual for o problema, avaliar trocar a leitura para um vetor estável 
 - Site publicado conferido após o deploy; V1/V2 intactas.
 - Teste de performance não é executado nesta issue.
 - Validação final em celular físico pela Michele, que relatou o problema.
+
+## Complemento (2026-12-18)
+
+Com Paisagem selecionado, ao iniciar o jogo **força** a tela para paisagem (tela cheia + trava de orientação), mesmo com o aparelho segurado em retrato — o jogador percebe a tela deitada e vira o celular. Vale para solo, anfitrião e convidado: como a largada do convidado vem da sala sem gesto, a trava é aplicada nos gestos anteriores (escolher Paisagem, entrar na sala) e reaplicada em qualquer toque seguinte se tiver caído. Só onde a plataforma não permite travar (ex.: iPhone/Safari) resta o aviso para virar na mão. A calibração do neutro acontece depois que a tela já está deitada e assentada, nunca ainda em retrato.
+
+## Causa encontrada e correção
+
+Simulação física dos ângulos do sensor (aparelho inclinado para trás, rolagem de direção) mostrou dois defeitos:
+
+1. **Sinal invertido nos dois lados da paisagem**: inclinar a borda direita para baixo aumenta `beta` com a tela a 90° e diminui `beta` a 270°; o código usava o sinal contrário nos dois casos, então a direção respondia ao contrário. Corrigido: 90° usa `beta`, 270° usa `-beta`; retrato inalterado.
+2. **Neutro capturado antes de a tela assentar**: a calibração era consumida pelo primeiro evento após a largada, mas tela cheia e trava de orientação são assíncronas — o neutro podia nascer em retrato ou no meio da rotação, e a recalibração dependia só de `orientationchange`. Agora a troca de orientação é detectada no fluxo de eventos, em `resize` e na mudança de orientação da tela; enquanto gira, a direção fica zerada e nenhum evento vira neutro; o neutro é capturado após ~400 ms de tela assentada (a contagem da largada dá tempo de sobra).
+
+Cenários novos provando defeito → correção: paisagem proporcional nos dois lados, calibração só após assentar, e paisagem selecionado com aparelho em retrato forçando a trava (não apenas avisando). Suíte completa da V3 verde.

@@ -2451,15 +2451,39 @@
     if (val > 1) val = 1;
     return diff > 0 ? val : -val;
   }
+  function normalizeScreenAngle(angle) {
+    if (typeof angle !== "number" || !isFinite(angle)) return 0;
+    var a = ((angle % 360) + 360) % 360;
+    return Math.round(a / 90) * 90 % 360;
+  }
   function tiltAngleFromEvent(ev, screenAngle) {
     if (!ev) return null;
     var gamma = (typeof ev.gamma === "number" && isFinite(ev.gamma)) ? ev.gamma : null;
     var beta = (typeof ev.beta === "number" && isFinite(ev.beta)) ? ev.beta : null;
-    var a = ((screenAngle % 360) + 360) % 360;
-    if (a === 90) return beta === null ? null : -beta;
-    if (a === 270) return beta;
+    var a = normalizeScreenAngle(screenAngle);
+    // Sinal conferido por simulação física (V3-03): em paisagem,
+    // inclinar a borda direita para baixo AUMENTA beta com a tela a
+    // 90° (topo do aparelho à esquerda) e DIMINUI beta a 270°.
+    if (a === 90) return beta;
+    if (a === 270) return beta === null ? null : -beta;
     if (a === 180) return gamma === null ? null : -gamma;
     return gamma;
+  }
+  function hasOrientationChanged(prevAngle, newAngle) {
+    return normalizeScreenAngle(prevAngle) !== normalizeScreenAngle(newAngle);
+  }
+  // Calibração do neutro: ao girar a tela, não captura no meio da
+  // rotação; só depois que assenta (debounce) o próximo evento vira
+  // o neutro. Estados puros: "assentando" -> "pronto p/ calibrar".
+  function tiltCalibOnRotate(state, newAngle) {
+    if (!hasOrientationChanged(state.screenAngle, newAngle)) return state;
+    return { screenAngle: normalizeScreenAngle(newAngle),
+             settled: false, calibrateNext: false, steer: 0 };
+  }
+  function tiltCalibOnSettled(state) {
+    if (state.settled) return state;
+    return { screenAngle: state.screenAngle,
+             settled: true, calibrateNext: true, steer: 0 };
   }
   function controlModeFromStored(value) {
     return value === "inclinar" ? "inclinar" : "setinhas";
@@ -2468,12 +2492,33 @@
   var CONTROL_KEY = "faria-riders-controle";
   var controlMode = "setinhas";
   var tilt = { active: false, neutral: null, calibrateNext: false, steer: 0,
-               sawSensor: false, timer: null, permissionOk: false };
+               sawSensor: false, timer: null, permissionOk: false,
+               screenAngle: 0, settled: true, settleTimer: null };
   function tiltScreenAngle() {
     if (window.screen && screen.orientation && typeof screen.orientation.angle === "number")
       return screen.orientation.angle;
     if (typeof window.orientation === "number") return window.orientation;
     return window.innerWidth > window.innerHeight ? 90 : 0;
+  }
+  // Agenda a captura do neutro para depois que a tela assentar:
+  // enquanto assenta, direção zerada e nenhum evento vira neutro.
+  function tiltScheduleCalibration() {
+    tilt.settled = false; tilt.calibrateNext = false; tilt.steer = 0;
+    if (tilt.settleTimer) clearTimeout(tilt.settleTimer);
+    tilt.settleTimer = setTimeout(function () {
+      tilt.settleTimer = null;
+      var st = tiltCalibOnSettled(tilt);
+      tilt.settled = st.settled; tilt.calibrateNext = st.calibrateNext;
+    }, 400);
+  }
+  function tiltCheckOrientation() {
+    if (!tilt.active) return;
+    var now = tiltScreenAngle();
+    if (hasOrientationChanged(tilt.screenAngle, now)) {
+      var st = tiltCalibOnRotate(tilt, now);
+      tilt.screenAngle = st.screenAngle;
+      tiltScheduleCalibration();
+    }
   }
   function tiltWarning(msg) {
     var el = document.getElementById("tilt-warning");
@@ -2498,12 +2543,14 @@
     tiltWarning(msg);
   }
   function onDeviceOrientation(ev) {
+    tiltCheckOrientation(); // giro detectado no próprio fluxo de eventos
     var angle = tiltAngleFromEvent(ev, tiltScreenAngle());
     if (angle === null) return; // evento sem sensor de verdade não conta
     if (!tilt.sawSensor) {
       tilt.sawSensor = true;
       if (tilt.timer) { clearTimeout(tilt.timer); tilt.timer = null; }
     }
+    if (!tilt.settled) { tilt.steer = 0; return; } // girando: não captura nem vira
     if (tilt.calibrateNext || tilt.neutral === null) {
       tilt.neutral = angle; tilt.calibrateNext = false; tilt.steer = 0;
       return;
@@ -2513,10 +2560,16 @@
     if (Math.abs(tilt.steer) < 0.02) tilt.steer = 0;
   }
   function tiltStart() {
-    if (tilt.active) { tilt.calibrateNext = true; return; }
+    if (tilt.active) { tiltScheduleCalibration(); return; }
     tilt.active = true; tilt.sawSensor = false;
-    tilt.neutral = null; tilt.calibrateNext = true; tilt.steer = 0;
+    tilt.neutral = null; tilt.steer = 0;
+    tilt.screenAngle = tiltScreenAngle();
     window.addEventListener("deviceorientation", onDeviceOrientation);
+    if (window.screen && screen.orientation && screen.orientation.addEventListener)
+      screen.orientation.addEventListener("change", tiltCheckOrientation);
+    window.addEventListener("orientationchange", tiltCheckOrientation);
+    window.addEventListener("resize", tiltCheckOrientation);
+    tiltScheduleCalibration();
     tilt.timer = setTimeout(function () {
       if (!tilt.sawSensor)
         tiltFallback("Não achei o sensor de inclinação neste aparelho/navegador. Voltando para as setinhas.");
@@ -2524,8 +2577,14 @@
   }
   function tiltStop() {
     tilt.active = false; tilt.steer = 0; tilt.neutral = null;
+    tilt.calibrateNext = false; tilt.settled = true;
     window.removeEventListener("deviceorientation", onDeviceOrientation);
+    if (window.screen && screen.orientation && screen.orientation.removeEventListener)
+      screen.orientation.removeEventListener("change", tiltCheckOrientation);
+    window.removeEventListener("orientationchange", tiltCheckOrientation);
+    window.removeEventListener("resize", tiltCheckOrientation);
     if (tilt.timer) { clearTimeout(tilt.timer); tilt.timer = null; }
+    if (tilt.settleTimer) { clearTimeout(tilt.settleTimer); tilt.settleTimer = null; }
   }
   function tiltEnable() {
     var DOE = window.DeviceOrientationEvent;
@@ -2569,9 +2628,6 @@
       });
     }
     if (controlMode === "inclinar") tiltEnable();
-    window.addEventListener("orientationchange", function () {
-      if (tilt.active) tilt.calibrateNext = true;
-    });
   })();
 
   /* ===== modo paisagem opcional (padrão: retrato) =====
@@ -2666,6 +2722,21 @@
       else screenWarnTurn();
     });
   }
+  // Paisagem selecionado é para FORÇAR a tela deitada ao iniciar,
+  // mesmo com o aparelho segurado em retrato: a trava é tentada no
+  // seletor, na largada e reaplicada em qualquer toque seguinte se
+  // ainda não estiver deitada/travada (a largada do convidado na
+  // sala vem sem gesto, então a trava precisa já estar aplicada
+  // desde o gesto de entrar na sala). Só onde a plataforma não
+  // permite travar é que resta o aviso para virar na mão.
+  function screenForceLandscape() {
+    if (screenMode !== "paisagem") return;
+    var caps = screenCaps();
+    if (!caps.touch) return;
+    if (orientationPlan(screenMode, caps).action !== "lock") return;
+    if (document.fullscreenElement && window.innerWidth > window.innerHeight) return;
+    applyOrientationPlan();
+  }
   function chooseScreenMode(m) {
     screenMode = screenModeFromStored(m);
     saveScreenMode();
@@ -2698,6 +2769,11 @@
     document.addEventListener("fullscreenchange", function () {
       if (!document.fullscreenElement) screenFsOurs = false;
       if (typeof resize === "function") resize();
+    });
+    window.addEventListener("pointerdown", function (e) {
+      // toque no seletor de tela não força: quem decide é o clique
+      if (e.target && e.target.closest && e.target.closest("[data-screen]")) return;
+      screenForceLandscape();
     });
   })();
 
@@ -6570,8 +6646,9 @@
     beginCountdown();
   }
   function beginCountdown() {
-    applyOrientationPlan(); // paisagem: tela cheia + trava (ou aviso p/ virar)
-    if (tilt.active) tilt.calibrateNext = true; // neutro = como segura ao largar
+    applyOrientationPlan(); // paisagem: força tela cheia + trava deitada
+    // neutro só depois que a tela estiver deitada e assentada
+    if (tilt.active) tiltScheduleCalibration();
     showDrawPanel(); // grid sorteado visível durante a contagem
     // pré-carrega os retratos de frente da tela de resultado
     racers.forEach(function (r) { spriteImg(SPRITE_SRC.racers[r.color.id].front); });

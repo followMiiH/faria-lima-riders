@@ -11,8 +11,12 @@ const ini = html.indexOf('  function tiltSteerFromAngle(angle, neutral) {');
 const fim = html.indexOf('  var CONTROL_KEY', ini);
 assert.ok(ini >= 0 && fim > ini, 'funções de inclinação encontradas no index.html');
 const fonte = html.slice(ini, fim);
-const { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored } = new Function(
-  fonte + '\nreturn { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored };'
+const { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored,
+        normalizeScreenAngle, hasOrientationChanged,
+        tiltCalibOnRotate, tiltCalibOnSettled } = new Function(
+  fonte + '\nreturn { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored,' +
+          ' normalizeScreenAngle, hasOrientationChanged,' +
+          ' tiltCalibOnRotate, tiltCalibOnSettled };'
 )();
 
 // x. padrão setinhas: sem escolha salva ou valor inválido
@@ -48,11 +52,52 @@ const { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored } = new Fu
   const ev = (gamma, beta) => ({ gamma, beta });
   assert.equal(tiltAngleFromEvent(ev(10, 40), 0), 10, 'retrato usa gamma');
   assert.equal(tiltAngleFromEvent(ev(10, 40), 180), -10, 'retrato invertido inverte');
-  assert.equal(tiltAngleFromEvent(ev(10, -30), 90), 30, 'paisagem 90 usa -beta');
-  assert.equal(tiltAngleFromEvent(ev(10, 30), 270), 30, 'paisagem 270 usa beta');
+  // Sinal em paisagem (V3-03, simulação física): inclinar a borda
+  // direita para baixo aumenta beta a 90° e diminui beta a 270°.
+  assert.equal(tiltAngleFromEvent(ev(10, 30), 90), 30, 'paisagem 90: beta+ é direita');
+  assert.equal(tiltAngleFromEvent(ev(10, -30), 90), -30, 'paisagem 90: beta- é esquerda');
+  assert.equal(tiltAngleFromEvent(ev(10, -30), 270), 30, 'paisagem 270: beta- é direita');
+  assert.equal(tiltAngleFromEvent(ev(10, 30), 270), -30, 'paisagem 270: beta+ é esquerda');
   assert.equal(tiltAngleFromEvent(ev(null, null), 0), null, 'sem sensor');
   assert.equal(tiltAngleFromEvent({}, 0), null);
   assert.equal(tiltAngleFromEvent(null, 0), null);
   assert.equal(tiltAngleFromEvent(ev(null, 20), 0), null, 'retrato sem gamma');
   console.log('z. orientação da tela e evento sem sensor: OK');
+}
+
+// ad. paisagem proporcional nos dois lados, a partir do neutro deitado
+{
+  const ev = (gamma, beta) => ({ gamma, beta });
+  // 90°: neutro beta=0; inclinar p/ direita beta sobe, p/ esquerda desce
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(-45, 14), 90), 0) > 0.4, '90 direita vira p/ direita');
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(-45, -14), 90), 0) < -0.4, '90 esquerda vira p/ esquerda');
+  // 270°: neutro beta=0; inclinar p/ direita beta desce
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(45, -14), 270), 0) > 0.4, '270 direita vira p/ direita');
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(45, 14), 270), 0) < -0.4, '270 esquerda vira p/ esquerda');
+  assert.equal(normalizeScreenAngle(-90), 270);
+  assert.equal(normalizeScreenAngle(450), 90);
+  console.log('ad. paisagem proporcional nos dois lados: OK');
+}
+
+// ae. calibração na transição: não captura no meio da rotação
+{
+  assert.equal(hasOrientationChanged(0, 90), true);
+  assert.equal(hasOrientationChanged(90, 90), false);
+  let st = { screenAngle: 0, settled: true, calibrateNext: true, steer: 0.5 };
+  st = tiltCalibOnRotate(st, 90); // largada forçou paisagem, tela girando
+  assert.equal(st.screenAngle, 90);
+  assert.equal(st.settled, false, 'girando: não captura neutro');
+  assert.equal(st.calibrateNext, false);
+  assert.equal(st.steer, 0, 'girando: direção zerada');
+  const igual = tiltCalibOnRotate(st, 90);
+  assert.equal(igual, st, 'sem nova troca, estado não muda');
+  st = tiltCalibOnSettled(st); // debounce: tela assentou deitada
+  assert.equal(st.settled, true);
+  assert.equal(st.calibrateNext, true, 'assentou: próximo evento é o neutro');
+  // voltar a retrato recalibra do mesmo jeito
+  st = tiltCalibOnRotate(st, 0);
+  assert.equal(st.settled, false);
+  st = tiltCalibOnSettled(st);
+  assert.equal(st.calibrateNext, true);
+  console.log('ae. calibração só depois que a tela assenta: OK');
 }

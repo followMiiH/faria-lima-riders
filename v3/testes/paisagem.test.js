@@ -35,7 +35,8 @@ const { screenModeFromStored, orientationPlan } = new Function(
 
   assert.equal(orientationPlan('retrato', celular).action, 'unlock', 'retrato destrava');
   assert.equal(orientationPlan('retrato', semTrava).action, 'unlock');
-  assert.equal(orientationPlan('paisagem', celular).action, 'lock', 'celular com tela cheia e trava: trava');
+  assert.equal(orientationPlan('paisagem', celular).action, 'lock',
+    'paisagem selecionado + aparelho em retrato + iniciar: FORÇA deitar (lock), não avisa');
   assert.equal(
     orientationPlan('paisagem', { touch: true, fullscreen: true, lock: true, alreadyLandscape: true }).action,
     'lock', 'já deitado com trava: trava para manter');
@@ -57,4 +58,12 @@ const { screenModeFromStored, orientationPlan } = new Function(
   assert.ok(html.includes('data-screen="paisagem" aria-pressed="false"'), 'paisagem não pré-selecionado');
   assert.ok(html.includes('data-mode="setinhas" aria-pressed="true"'), 'setinhas continua o padrão de direção');
   console.log('ac. seletor de tela com retrato como padrão: OK');
+}
+
+// ad. forçar paisagem reaplicado no toque e neutro após assentar (HTML)
+{
+  assert.ok(html.includes('function screenForceLandscape()'), 'reaplica a trava em gesto seguinte');
+  assert.ok(html.includes('screenForceLandscape();'), 'toque reaplica a paisagem forçada');
+  assert.ok(html.includes('tiltScheduleCalibration();'), 'neutro agendado p/ depois de assentar');
+  console.log('ad. paisagem forçada no início e reaplicada no toque: OK');
 }
