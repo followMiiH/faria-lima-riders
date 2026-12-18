@@ -43,17 +43,22 @@ function criarServidor(opcoes = {}) {
   const sockets = new Set();
 
   function jogadoresDaSala(sala) { return sala.jogadores.filter(j => !j.removido).map(j => ({ id: j.id, castIdx: j.castIdx, host: j.host, team: null, connected: !!j.connected })); }
-  function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
-  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], correndo: false, cans: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
+  // V2-03: quem cria a sala escolhe quantos jogadores ela terá (2 a 6,
+  // padrão 6). O tamanho é o total da corrida e o teto de humanos; nunca
+  // passa do limite do ambiente (6 no publicado; a env da V2-02 só existe
+  // para o teste de performance, e lá o padrão acompanha o limite).
+  function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, roomSize: sala.tamanho, players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
+  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], tamanho: limiteJogadores, correndo: false, cans: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
+  function presentes(sala) { return sala.jogadores.filter(j => !j.removido).length; }
   function escolherCast(sala, pedido) { const usados = new Set(sala.jogadores.filter(j => !j.removido).map(j => j.castIdx)); if (castValido(pedido) && !usados.has(pedido)) return { idx: pedido, atribuido: false }; for (let i = 0; i < 20; i++) if (!usados.has(i)) return { idx: i, atribuido: true }; return { idx: 0, atribuido: true }; }
-  function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, isHost: j.host, players: jogadoresDaSala(j.sala) }); }
+  function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, roomSize: j.sala.tamanho, isHost: j.host, players: jogadoresDaSala(j.sala) }); }
   function notificar(ws, msg) { enviar(ws, { t: 'notice', msg }); }
   function remover(j, definitiva = true) {
     const sala = j.sala; if (j.timer) clearTimeout(j.timer); j.timer = null;
     if (!definitiva) { j.connected = false; j.ws = null; enviarLobby(sala); return; }
     j.removido = true; j.connected = false; j.ws = null; const eraHost = j.host; sala.jogadores = sala.jogadores.filter(x => x !== j); if (sala.terminaram) sala.terminaram.delete(j.id); verificarFim(sala);
     sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'left', id: j.id }));
-    if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, players: jogadoresDaSala(sala) })); } }
+    if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, roomSize: sala.tamanho, players: jogadoresDaSala(sala) })); } }
     if (!sala.jogadores.length) salas.delete(sala.code); else enviarLobby(sala);
   }
   function verificarFim(sala) { if (!sala.correndo || !sala.grid) return; const humanos = sala.grid.filter(g => g.kind === 'human').map(g => g.id).filter(id => sala.jogadores.some(x => x.id === id && x.connected)); if (humanos.length && humanos.every(id => sala.terminaram.has(id))) { sala.correndo = false; sala.cans.clear(); sala.terminaram.clear(); } }
@@ -73,17 +78,37 @@ function criarServidor(opcoes = {}) {
     const sala = dados.t === 'join' && salas.get(String(dados.code || '').toUpperCase());
     if (!sala) { enviar(ws, { t: 'reject', msg: 'Sala inexistente.' }); return; }
     if (sala.correndo) { enviar(ws, { t: 'reject', msg: 'A corrida já começou.' }); return; }
-    if (sala.jogadores.filter(j => !j.removido).length >= limiteJogadores) { enviar(ws, { t: 'reject', msg: 'A sala está cheia.' }); return; }
+    const teto = Math.min(sala.tamanho, limiteJogadores);
+    if (presentes(sala) >= teto) { enviar(ws, { t: 'reject', msg: `A sala está cheia (${presentes(sala)}/${teto}). Peça ao anfitrião para aumentar o tamanho da sala ou criar outra.` }); return; }
     const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: false, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); enviarLobby(sala);
   }
-  function iniciar(j, ws) {
+  function mudarTamanho(j, ws, dados) {
+    const sala = j.sala;
+    if (!j.host) return notificar(ws, 'Somente o anfitrião pode mudar o tamanho da sala.');
+    if (sala.correndo) return notificar(ws, 'A corrida já começou; o tamanho só muda no lobby.');
+    const maximo = Math.min(6, limiteJogadores);
+    if (!Number.isInteger(dados.size) || dados.size < 2 || dados.size > maximo) return notificar(ws, `O tamanho da sala vai de 2 a ${maximo} jogadores.`);
+    if (dados.size < presentes(sala)) return notificar(ws, `Já há ${presentes(sala)} jogadores na sala; o tamanho não pode ser menor que isso.`);
+    sala.tamanho = dados.size; enviarLobby(sala);
+  }
+  function iniciar(j, ws, dados = {}) {
     const sala = j.sala; if (!j.host) return notificar(ws, 'Somente o anfitrião pode iniciar a corrida.'); const humanos = sala.jogadores.filter(x => x.connected && !x.removido); if (humanos.length < 2) return notificar(ws, 'É preciso haver pelo menos 2 jogadores conectados para iniciar.');
-    const seed = semente(); const rng = mulberry32(seed); const totalGrid = Math.max(6, humanos.length); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
+    // V2-03: faltando gente para o tamanho escolhido, pergunta antes de
+    // largar — completar com bots ou ajustar para os humanos presentes.
+    let totalGrid = humanos.length;
+    if (humanos.length < sala.tamanho) {
+      if (dados.fill === 'bots') totalGrid = sala.tamanho;
+      else if (dados.fill === 'adjust') sala.tamanho = Math.max(humanos.length, Math.min(sala.tamanho, presentes(sala)));
+      else return enviar(ws, { t: 'confirmStart', humanos: humanos.length, roomSize: sala.tamanho, bots: sala.tamanho - humanos.length });
+    }
+    const seed = semente(); const rng = mulberry32(seed); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
   }
   function mensagem(ws, dados) {
     const j = ws.jogador; if (!j) return aceitar(ws, dados); const sala = j.sala;
     if (dados.t === 'cast') { if (sala.correndo) return; if (!castValido(dados.castIdx) || sala.jogadores.some(x => x !== j && x.castIdx === dados.castIdx && !x.removido)) return enviar(ws, { t: 'notice', msg: 'Esse personagem já está ocupado.' }); j.castIdx = dados.castIdx; enviarLobby(sala); return; }
-    if (dados.t === 'start') return sala.correndo ? undefined : iniciar(j, ws);
+    if (dados.t === 'roomSize') return mudarTamanho(j, ws, dados);
+    if (dados.t === 'startCancel') { if (!j.host) return notificar(ws, 'Somente o anfitrião decide a largada.'); if (!sala.correndo) enviarLobby(sala); return; }
+    if (dados.t === 'start') return sala.correndo ? undefined : iniciar(j, ws, dados);
     if (dados.t === 'state' && sala.correndo) { if (!dados.s || typeof dados.s !== 'object') return; const s = { ...dados.s, id: j.id }; if (Object.entries(s).some(([k, v]) => k !== 'id' && typeof v === 'number' && !Number.isFinite(v))) return; const agora = Date.now(); if (agora - (ws.janelaState || 0) >= 1000) { ws.janelaState = agora; ws.contagem = 0; } if (++ws.contagem > 40) return; enviarParaOutros(sala, j, { t: 'states', list: [s] }); return; }
     if (dados.t === 'states' && sala.correndo && j.host && Array.isArray(dados.list)) { const list = dados.list.filter(s => s && typeof s === 'object' && Object.entries(s).every(([k, v]) => k === 'id' || (typeof v !== 'number' || Number.isFinite(v)))); enviarParaOutros(sala, j, { t: 'states', list }); return; }
     if (dados.t === 'can' && sala.correndo && j.host) { const chave = String(dados.can); if (sala.cans.has(chave)) return; sala.cans.add(chave); enviarParaOutros(sala, j, { t: 'can', can: dados.can, winner: dados.winner }); return; }
