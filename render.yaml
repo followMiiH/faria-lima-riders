@@ -29,3 +29,15 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+  - type: web
+    name: faria-lima-riders-v4
+    runtime: node
+    plan: free
+    branch: main
+    rootDir: ./v4
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
