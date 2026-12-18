@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: faria-lima-riders-v1
+    runtime: static
+    plan: free
+    buildCommand: ""
+    staticPublishPath: ./v1/jogo
