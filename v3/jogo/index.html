@@ -20,7 +20,15 @@
   button { font-family: inherit; }
   button:focus-visible, a:focus-visible { outline: 3px solid #ffc627; outline-offset: 2px; }
   #app { height: 100%; height: 100dvh; }
-  #stage { position: relative; height: 100%; overflow: hidden; background: #79c7e8; }
+  #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #79c7e8; container-type: size; }
+  /* paisagem forçado pelo jogo (V3-04): janela em retrato (inclusive
+     com a rotação do aparelho travada), palco girado 90° ocupando a
+     tela toda, sem tela cheia. Em retrato nada disto se aplica. */
+  body.stage-rotated #stage {
+    position: fixed; left: 50%; top: 50%;
+    width: 100dvh; height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
   canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
   /* floating controls */
@@ -544,19 +552,20 @@
     #toast { white-space: normal; width: 92vw; }
   }
 
-  /* ===== modo paisagem (celular deitado, altura baixa) =====
-     Vale quando o aparelho está deitado, tenha o jogador escolhido
-     Paisagem no seletor ou só virado o celular. A altura baixa
-     exclui a janela normal de computador, que já é larga. */
-  @media (orientation: landscape) and (max-height: 500px) {
+  /* ===== modo paisagem (palco deitado, altura baixa) =====
+     Consulta ao PALCO (#stage), não à janela: vale com o aparelho
+     deitado de verdade e com o palco girado pelo jogo em janela
+     retrato. A altura baixa exclui a janela normal de computador.
+     Unidades cqw/cqh são do palco, iguais a vw/dvh quando deitado. */
+  @container (orientation: landscape) and (max-height: 500px) {
     .overlay { padding: .5rem; }
-    .panel { padding: .7rem .95rem .8rem; max-height: calc(100dvh - 1rem); border-radius: 16px; }
-    .panel h1 { font-size: clamp(1.4rem, 6dvh, 2rem); }
+    .panel { padding: .7rem .95rem .8rem; max-height: calc(100cqh - 1rem); border-radius: 16px; }
+    .panel h1 { font-size: clamp(1.4rem, 6cqh, 2rem); }
     /* menu inicial aproveitando a largura */
-    #menu .panel { width: min(980px, 100%); padding: 0 0 .7rem; max-height: calc(100dvh - 1rem); }
-    .menu-hero img { height: min(24dvh, 110px); object-position: center 60%; }
+    #menu .panel { width: min(980px, 100%); padding: 0 0 .7rem; max-height: calc(100cqh - 1rem); }
+    .menu-hero img { height: min(24cqh, 110px); object-position: center 60%; }
     .menu-hero .hero-text { padding: .5rem 1rem .55rem; }
-    .menu-hero h1.game-title { font-size: clamp(1.5rem, 8dvh, 2.1rem); margin: 0 0 .25rem; }
+    .menu-hero h1.game-title { font-size: clamp(1.5rem, 8cqh, 2.1rem); margin: 0 0 .25rem; }
     .menu-hero .tagline { font-size: .68rem; padding: .25rem .55rem; }
     .home-body { padding: .6rem .9rem 0; }
     .choose-title { font-size: 1.15rem; }
@@ -564,7 +573,7 @@
     .cast-tools { margin-bottom: .4rem; }
     .cast-filter-btn { min-height: 32px; padding: .25rem .65rem; font-size: .74rem; }
     .cast-search { min-height: 32px; }
-    .cast-scroll { max-height: 26dvh; margin-bottom: .55rem; padding-top: .45rem; }
+    .cast-scroll { max-height: 26cqh; margin-bottom: .55rem; padding-top: .45rem; }
     .cast-row { grid-template-columns: repeat(10, 1fr); gap: .45rem; }
     .cast-frame img { height: 62px; }
     .cast-card b { font-size: .72rem; }
@@ -578,10 +587,10 @@
     .control-mode-btn { min-height: 38px; padding: .35rem .8rem; font-size: .85rem; }
     .help-link { min-height: 34px; margin-top: .35rem; }
     /* HUD e botões de toque nos cantos, centro livre */
-    #progress-wrap { top: .45rem; width: min(440px, 44vw); padding: .32rem .7rem .42rem; }
+    #progress-wrap { top: .45rem; width: min(440px, 44cqw); padding: .32rem .7rem .42rem; }
     #topbar { top: .45rem; right: max(.5rem, env(safe-area-inset-right, 0px)); gap: .32rem; }
     #topbar .icon-btn { min-width: 36px; min-height: 36px; padding: 0 .42rem; font-size: .76rem; }
-    #toast { top: 13%; font-size: clamp(1.1rem, 7dvh, 1.8rem); width: 92vw; white-space: normal; }
+    #toast { top: 13%; font-size: clamp(1.1rem, 7cqh, 1.8rem); width: 92cqw; white-space: normal; }
     #touch { padding: 0 max(.6rem, env(safe-area-inset-right, 0px)) calc(.55rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) max(.6rem, env(safe-area-inset-left, 0px)); }
     #touch .cluster { gap: .4rem; }
     .touch-btn { width: 58px; height: 58px; font-size: 1.25rem; }
@@ -590,9 +599,9 @@
     /* contagem e grid de largada */
     #countdown { gap: .45rem; }
     #lights { padding: .42rem .6rem; gap: .45rem; }
-    #lights i { width: clamp(24px, 8dvh, 38px); height: clamp(24px, 8dvh, 38px); }
-    #count-num { font-size: clamp(3rem, 20dvh, 5.5rem); }
-    #draw-panel { top: .5rem; width: min(680px, 72vw); padding: .45rem .6rem .55rem; }
+    #lights i { width: clamp(24px, 8cqh, 38px); height: clamp(24px, 8cqh, 38px); }
+    #count-num { font-size: clamp(3rem, 20cqh, 5.5rem); }
+    #draw-panel { top: .5rem; width: min(680px, 72cqw); padding: .45rem .6rem .55rem; }
     #draw-panel h2 { font-size: .9rem; margin-bottom: .35rem; }
     #draw-grid { grid-template-columns: repeat(6, 1fr); gap: .35rem; }
     .draw-chip { padding: .22rem .35rem .22rem .22rem; gap: .35rem; }
@@ -601,14 +610,14 @@
     .draw-chip span { font-size: .54rem; }
     /* lobby, pausa, ajuda, ranking e resultado */
     #lobby .panel, #help .panel, #ranking .panel { width: min(760px, 100%); }
-    .lobby-code { font-size: clamp(1.7rem, 10dvh, 2.4rem); }
+    .lobby-code { font-size: clamp(1.7rem, 10cqh, 2.4rem); }
     .lobby-players { grid-template-columns: 1fr 1fr; gap: .35rem; margin: .5rem 0; }
     .lobby-player img { width: 34px; height: 40px; }
     .lobby-cast-row { margin-bottom: .5rem; }
     .lobby-select { min-height: 40px; }
     #pause-menu .panel { width: min(460px, 100%); }
     #result .panel { width: min(860px, 100%); }
-    #result-canvas { height: min(34dvh, 150px); }
+    #result-canvas { height: min(34cqh, 150px); }
     .result-stage { margin-bottom: .5rem; }
     #result table.results { font-size: .82rem; margin-bottom: .45rem; }
     #result table.results td, #result table.results th { padding: .28rem .35rem; }
@@ -719,7 +728,6 @@
             <button type="button" class="control-mode-btn" data-screen="retrato" aria-pressed="true">Retrato</button>
             <button type="button" class="control-mode-btn" data-screen="paisagem" aria-pressed="false">Paisagem</button>
           </div>
-          <p class="tilt-warning hidden" id="screen-warning" role="alert"></p>
           <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <button type="button" class="help-link" id="btn-help">Como jogar</button>
         </div>
@@ -761,7 +769,7 @@
           <li>O <b>turbo tem carga finita</b> e não regenera sozinho: pegue as <b>latas de energético</b> na faixa para recarregar — <b>todos podem pegar, quem passar primeiro leva</b> (os rivais também disputam!). Sem carga, sem turbo — e a tela nunca treme. Ao acionar o turbo e na largada, o corredor dá <b>uma agachadinha para pegar embalo</b> e mantém a postura inclinada enquanto o turbo durar, com os pés sempre no deck.</li>
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas continuam disputadas: quem passar primeiro leva.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
-          <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o jogo tenta entrar em tela cheia e travar a orientação ao largar; se o navegador não permitir, é só virar o aparelho que o layout se adapta. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
+          <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar. Sem tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
         <div class="controls-grid">
@@ -2427,14 +2435,61 @@
     if (e.code === "Enter" && state === "menu" && !detailsOpen && !rankingOpen && !lobbyOpen) startRace();
   });
   window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+  /* Registro de toque por botão (V3-04): cada dedo é rastreado pelo
+     pointerId, com captura do ponteiro. Um dedo não cancela o outro
+     (multitoque: direção segurada + PULO), sair da borda do botão
+     não cancela, e um toque rápido demais entre dois quadros não se
+     perde: a descida do dedo no PULO fica registrada (latch) até a
+     próxima leitura do input. Funções puras testadas fora daqui. */
+  function createTouchTracker(onChange) {
+    var active = {};
+    function count() { var n = 0; for (var k in active) n++; return n; }
+    return {
+      down: function (pointerId) {
+        if (active[pointerId]) return false;
+        active[pointerId] = true;
+        if (count() === 1) onChange(true);
+        return true;
+      },
+      up: function (pointerId) {
+        if (!active[pointerId]) return false;
+        delete active[pointerId];
+        if (count() === 0) onChange(false);
+        return true;
+      },
+      isDown: function () { return count() > 0; }
+    };
+  }
+  function createJumpLatch() {
+    var pending = false;
+    return {
+      press: function () { pending = true; },
+      consume: function () { var was = pending; pending = false; return was; },
+      clear: function () { pending = false; }
+    };
+  }
+  var jumpLatch = createJumpLatch();
   function bindTouch(id, prop) {
     var el = document.getElementById(id);
-    function on(e) { e.preventDefault(); touch[prop] = true; el.classList.add("held"); }
-    function off(e) { e.preventDefault(); touch[prop] = false; el.classList.remove("held"); }
+    var tracker = createTouchTracker(function (down) {
+      touch[prop] = down;
+      el.classList.toggle("held", down);
+    });
+    function on(e) {
+      e.preventDefault();
+      if (!tracker.down(e.pointerId)) return;
+      if (prop === "jump") jumpLatch.press();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: segue pelo rastreio */ }
+    }
+    function off(e) {
+      e.preventDefault();
+      tracker.up(e.pointerId);
+    }
     el.addEventListener("pointerdown", on);
     el.addEventListener("pointerup", off);
-    el.addEventListener("pointerleave", off);
     el.addEventListener("pointercancel", off);
+    el.addEventListener("lostpointercapture", off);
+    // sem pointerleave: deslizar o dedo para fora da borda não cancela
   }
   bindTouch("t-left", "left"); bindTouch("t-right", "right");
   bindTouch("t-brake", "brake"); bindTouch("t-boost", "boost"); bindTouch("t-jump", "jump");
@@ -2469,6 +2524,14 @@
     if (a === 180) return gamma === null ? null : -gamma;
     return gamma;
   }
+  // Ângulo efetivo da TELA DO JOGO: orientação física da janela mais
+  // o giro do palco quando o paisagem é forçado em janela retrato
+  // (V3-04). Palco girado 90° no sentido horário equivale à tela a
+  // 90° do mapeamento já validado (beta); em retrato, giro zero e
+  // nada muda.
+  function effectiveScreenAngle(physicalAngle, stageRotation) {
+    return normalizeScreenAngle((physicalAngle || 0) + (stageRotation || 0));
+  }
   function hasOrientationChanged(prevAngle, newAngle) {
     return normalizeScreenAngle(prevAngle) !== normalizeScreenAngle(newAngle);
   }
@@ -2494,11 +2557,14 @@
   var tilt = { active: false, neutral: null, calibrateNext: false, steer: 0,
                sawSensor: false, timer: null, permissionOk: false,
                screenAngle: 0, settled: true, settleTimer: null };
+  var stageRotation = 0; // 0 ou 90 (palco girado pelo jogo)
   function tiltScreenAngle() {
+    var physical;
     if (window.screen && screen.orientation && typeof screen.orientation.angle === "number")
-      return screen.orientation.angle;
-    if (typeof window.orientation === "number") return window.orientation;
-    return window.innerWidth > window.innerHeight ? 90 : 0;
+      physical = screen.orientation.angle;
+    else if (typeof window.orientation === "number") physical = window.orientation;
+    else physical = window.innerWidth > window.innerHeight ? 90 : 0;
+    return effectiveScreenAngle(physical, stageRotation);
   }
   // Agenda a captura do neutro para depois que a tela assentar:
   // enquanto assenta, direção zerada e nenhum evento vira neutro.
@@ -2632,39 +2698,31 @@
 
   /* ===== modo paisagem opcional (padrão: retrato) =====
      Funções puras primeiro (testáveis fora do navegador):
-     screenModeFromStored decide a escolha salva e orientationPlan
-     decide o que fazer com a orientação. Tabela do plano:
-       retrato                                   -> unlock (destrava)
-       paisagem sem toque (computador)           -> none (só layout)
-       paisagem com toque, tela cheia e trava    -> lock
-       paisagem com toque, sem trava, já deitado -> none (layout basta)
-       paisagem com toque, sem trava, em pé      -> warn (pedir p/ virar) */
+     screenModeFromStored decide a escolha salva e stagePresentation
+     decide como o palco se apresenta. Sem tela cheia e sem trava do
+     sistema (V3-04): com Paisagem selecionado e a janela em retrato
+     (inclusive com a rotação do aparelho travada), o próprio jogo
+     gira o palco 90° e se apresenta deitado — o jogador percebe e
+     vira o celular. Já deitado de verdade: sem giro duplo. Retrato:
+     apresentação normal, exatamente como sempre foi. A escolha é
+     local deste aparelho, nunca trafega pela sala. */
   function screenModeFromStored(value) {
     return value === "paisagem" ? "paisagem" : "retrato";
   }
-  function orientationPlan(mode, caps) {
-    if (mode !== "paisagem") return { action: "unlock" };
-    if (!caps.touch) return { action: "none" };
-    if (caps.fullscreen && caps.lock) return { action: "lock" };
-    if (caps.alreadyLandscape) return { action: "none" };
-    return { action: "warn" };
+  function stagePresentation(mode, caps) {
+    if (mode !== "paisagem") return { action: "normal", rotate: false, angle: 0 };
+    if (caps.width > caps.height) return { action: "landscape", rotate: false, angle: 0 };
+    if (!caps.touch) return { action: "normal", rotate: false, angle: 0 };
+    return { action: "rotate", rotate: true, angle: 90 };
   }
 
   var SCREEN_KEY = "faria-riders-tela";
   var screenMode = "retrato";
-  var screenFsOurs = false; // tela cheia entrou pelo jogo (só ela é desfeita)
-  function screenWarning(msg) {
-    var el = document.getElementById("screen-warning");
-    if (!el) return;
-    if (msg) { el.textContent = msg; el.classList.remove("hidden"); }
-    else el.classList.add("hidden");
-  }
   function setScreenModeUI() {
     var btns = document.querySelectorAll(".control-mode-btn[data-screen]");
     for (var i = 0; i < btns.length; i++)
       btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-screen") === screenMode ? "true" : "false");
     document.body.classList.toggle("screen-paisagem", screenMode === "paisagem");
-    if (screenMode === "retrato") screenWarning(null);
   }
   function saveScreenMode() {
     try { window.localStorage.setItem(SCREEN_KEY, screenMode); } catch (err) { /* sem armazenamento: vale na sessão */ }
@@ -2672,76 +2730,31 @@
   function screenCaps() {
     return {
       touch: !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches),
-      fullscreen: !!(document.documentElement && document.documentElement.requestFullscreen),
-      lock: !!(window.screen && screen.orientation && typeof screen.orientation.lock === "function"),
-      alreadyLandscape: window.innerWidth > window.innerHeight
+      width: window.innerWidth,
+      height: window.innerHeight
     };
   }
-  function screenUnlock() {
-    if (window.screen && screen.orientation && typeof screen.orientation.unlock === "function") {
-      try { screen.orientation.unlock(); } catch (err) { /* sem trava: nada a desfazer */ }
+  // Aplica a apresentação do palco. Só mexe quando o giro muda:
+  // redimensiona o canvas e, se a inclinação estiver ativa, o
+  // neutro é recapturado depois que a tela assenta (nunca no meio
+  // da troca). Em retrato o giro é zero e nada muda.
+  function applyStagePresentation() {
+    var plan = stagePresentation(screenMode, screenCaps());
+    if (plan.angle === stageRotation) return plan;
+    stageRotation = plan.angle;
+    document.body.classList.toggle("stage-rotated", plan.rotate);
+    if (typeof resize === "function") resize();
+    if (tilt.active) {
+      tilt.screenAngle = tiltScreenAngle();
+      tiltScheduleCalibration();
     }
-    if (screenFsOurs && document.fullscreenElement && document.exitFullscreen) {
-      screenFsOurs = false;
-      try {
-        var p = document.exitFullscreen();
-        if (p && p.catch) p.catch(function () {});
-      } catch (err) { /* já saiu da tela cheia */ }
-    } else {
-      screenFsOurs = false;
-    }
-    screenWarning(null);
-  }
-  function screenWarnTurn() {
-    var msg = "Vire o celular para jogar em paisagem.";
-    screenWarning(msg);
-    if (state !== "menu" && typeof toast === "function") toast(msg, "#ffe9a8");
-  }
-  function applyOrientationPlan() {
-    var caps = screenCaps();
-    var plan = orientationPlan(screenMode, caps);
-    if (plan.action === "unlock") { screenUnlock(); return; }
-    if (plan.action === "none") { screenWarning(null); return; }
-    if (plan.action === "warn") { screenWarnTurn(); return; }
-    // lock: tela cheia primeiro (a trava exige), com gesto do jogador
-    // quando há; sem gesto (largada vinda da sala) a recusa cai no aviso.
-    var de = document.documentElement;
-    var fsPromise;
-    try {
-      fsPromise = document.fullscreenElement ? Promise.resolve()
-        : Promise.resolve(de.requestFullscreen());
-    } catch (err) { fsPromise = Promise.reject(err); }
-    fsPromise.then(function () {
-      if (document.fullscreenElement) screenFsOurs = true;
-      return screen.orientation.lock("landscape");
-    }).then(function () {
-      screenWarning(null);
-    }).catch(function () {
-      // sem tela cheia/trava (ex.: iPhone): layout se adapta ao deitar
-      if (window.innerWidth > window.innerHeight) screenWarning(null);
-      else screenWarnTurn();
-    });
-  }
-  // Paisagem selecionado é para FORÇAR a tela deitada ao iniciar,
-  // mesmo com o aparelho segurado em retrato: a trava é tentada no
-  // seletor, na largada e reaplicada em qualquer toque seguinte se
-  // ainda não estiver deitada/travada (a largada do convidado na
-  // sala vem sem gesto, então a trava precisa já estar aplicada
-  // desde o gesto de entrar na sala). Só onde a plataforma não
-  // permite travar é que resta o aviso para virar na mão.
-  function screenForceLandscape() {
-    if (screenMode !== "paisagem") return;
-    var caps = screenCaps();
-    if (!caps.touch) return;
-    if (orientationPlan(screenMode, caps).action !== "lock") return;
-    if (document.fullscreenElement && window.innerWidth > window.innerHeight) return;
-    applyOrientationPlan();
+    return plan;
   }
   function chooseScreenMode(m) {
     screenMode = screenModeFromStored(m);
     saveScreenMode();
     setScreenModeUI();
-    applyOrientationPlan(); // toque no seletor é o gesto p/ tela cheia/trava
+    applyStagePresentation();
   }
   (function initScreenMode() {
     var stored = null;
@@ -2754,27 +2767,15 @@
         chooseScreenMode(this.getAttribute("data-screen"));
       });
     }
-    // escolha salva não entra em tela cheia sozinha (exige gesto):
-    // se estiver em pé, avisa; a trava é tentada ao largar.
-    if (screenMode === "paisagem" && screenCaps().touch &&
-        window.innerWidth <= window.innerHeight)
-      screenWarning("Vire o celular para jogar em paisagem.");
+    // escolha salva já nasce aplicada: paisagem em janela retrato
+    // abre com o palco deitado, sem precisar de gesto nem tela cheia
+    applyStagePresentation();
     function onRotate() {
-      if (screenMode === "paisagem" && window.innerWidth > window.innerHeight)
-        screenWarning(null);
+      applyStagePresentation();
       if (typeof resize === "function") resize();
     }
     window.addEventListener("resize", onRotate);
     window.addEventListener("orientationchange", onRotate);
-    document.addEventListener("fullscreenchange", function () {
-      if (!document.fullscreenElement) screenFsOurs = false;
-      if (typeof resize === "function") resize();
-    });
-    window.addEventListener("pointerdown", function (e) {
-      // toque no seletor de tela não força: quem decide é o clique
-      if (e.target && e.target.closest && e.target.closest("[data-screen]")) return;
-      screenForceLandscape();
-    });
   })();
 
   function humanInput(r) {
@@ -2789,7 +2790,7 @@
         left: left, right: right, steer: steer,
         brake: keys.KeyS || (mode === 1 && keys.ArrowDown) || touch.brake,
         boost: keys.ShiftLeft || keys.ShiftRight || touch.boost,
-        jump: keys.Space || keys.KeyE || touch.jump
+        jump: keys.Space || keys.KeyE || touch.jump || jumpLatch.consume()
       };
     }
     return { accel: keys.ArrowUp, left: keys.ArrowLeft, right: keys.ArrowRight, brake: keys.ArrowDown,
@@ -6646,7 +6647,8 @@
     beginCountdown();
   }
   function beginCountdown() {
-    applyOrientationPlan(); // paisagem: força tela cheia + trava deitada
+    applyStagePresentation(); // paisagem selecionado: palco deitado, sem tela cheia
+    jumpLatch.clear();
     // neutro só depois que a tela estiver deitada e assentada
     if (tilt.active) tiltScheduleCalibration();
     showDrawPanel(); // grid sorteado visível durante a contagem

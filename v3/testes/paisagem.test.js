@@ -1,6 +1,6 @@
 'use strict';
 /* Modo paisagem opcional: funções puras extraídas do index.html
-   (padrão retrato, escolha salva e decisão travar × avisar).
+   (padrão retrato, escolha salva e apresentação do palco).
    Sem dependências. */
 const assert = require('assert');
 const fs = require('fs');
@@ -11,8 +11,8 @@ const ini = html.indexOf('  function screenModeFromStored(value) {');
 const fim = html.indexOf('  var SCREEN_KEY', ini);
 assert.ok(ini >= 0 && fim > ini, 'funções de tela encontradas no index.html');
 const fonte = html.slice(ini, fim);
-const { screenModeFromStored, orientationPlan } = new Function(
-  fonte + '\nreturn { screenModeFromStored, orientationPlan };'
+const { screenModeFromStored, stagePresentation } = new Function(
+  fonte + '\nreturn { screenModeFromStored, stagePresentation };'
 )();
 
 // aa. padrão retrato: sem escolha salva ou valor inválido
@@ -26,30 +26,31 @@ const { screenModeFromStored, orientationPlan } = new Function(
   console.log('aa. padrão retrato sem escolha salva: OK');
 }
 
-// ab. decisão de orientação: travar, avisar, destrancar ou só layout
+// ab. apresentação do palco (V3-04): paisagem força deitado pelo
+// próprio jogo, sem tela cheia nem trava do sistema
 {
-  const celular = { touch: true, fullscreen: true, lock: true, alreadyLandscape: false };
-  const semTrava = { touch: true, fullscreen: false, lock: false, alreadyLandscape: false };
-  const semTravaDeitado = { touch: true, fullscreen: false, lock: false, alreadyLandscape: true };
-  const computador = { touch: false, fullscreen: true, lock: true, alreadyLandscape: true };
+  const celularEmPe = { touch: true, width: 390, height: 844 };
+  const celularDeitado = { touch: true, width: 844, height: 390 };
+  const computador = { touch: false, width: 1440, height: 900 };
+  const computadorEstreito = { touch: false, width: 500, height: 900 };
 
-  assert.equal(orientationPlan('retrato', celular).action, 'unlock', 'retrato destrava');
-  assert.equal(orientationPlan('retrato', semTrava).action, 'unlock');
-  assert.equal(orientationPlan('paisagem', celular).action, 'lock',
-    'paisagem selecionado + aparelho em retrato + iniciar: FORÇA deitar (lock), não avisa');
-  assert.equal(
-    orientationPlan('paisagem', { touch: true, fullscreen: true, lock: true, alreadyLandscape: true }).action,
-    'lock', 'já deitado com trava: trava para manter');
-  assert.equal(orientationPlan('paisagem', semTrava).action, 'warn', 'sem trava e em pé: avisa para virar');
-  assert.equal(orientationPlan('paisagem', semTravaDeitado).action, 'none', 'sem trava mas já deitado: layout basta');
-  assert.equal(orientationPlan('paisagem', computador).action, 'none', 'computador: só adapta o layout');
-  assert.equal(
-    orientationPlan('paisagem', { touch: true, fullscreen: true, lock: false, alreadyLandscape: false }).action,
-    'warn', 'tela cheia sem trava de orientação: avisa');
-  assert.equal(
-    orientationPlan('paisagem', { touch: true, fullscreen: false, lock: true, alreadyLandscape: false }).action,
-    'warn', 'trava sem tela cheia não segura: avisa');
-  console.log('ab. decisão travar × avisar × destrancar: OK');
+  for (const caps of [celularEmPe, celularDeitado, computador]) {
+    const plan = stagePresentation('retrato', caps);
+    assert.equal(plan.action, 'normal', 'retrato: apresentação normal');
+    assert.equal(plan.rotate, false, 'retrato: sem giro do palco');
+    assert.equal(plan.angle, 0);
+  }
+  const forcado = stagePresentation('paisagem', celularEmPe);
+  assert.equal(forcado.action, 'rotate', 'paisagem + janela retrato: palco girado');
+  assert.equal(forcado.rotate, true);
+  assert.equal(forcado.angle, 90);
+  const deitado = stagePresentation('paisagem', celularDeitado);
+  assert.equal(deitado.action, 'landscape');
+  assert.equal(deitado.rotate, false, 'já deitado: sem giro duplo');
+  assert.equal(stagePresentation('paisagem', computador).rotate, false);
+  assert.equal(stagePresentation('paisagem', computadorEstreito).rotate, false,
+    'janela estreita sem toque: sem giro');
+  console.log('ab. apresentação do palco: girar × deitado × normal: OK');
 }
 
 // ac. seletor presente no HTML com retrato como padrão
@@ -60,12 +61,17 @@ const { screenModeFromStored, orientationPlan } = new Function(
   console.log('ac. seletor de tela com retrato como padrão: OK');
 }
 
-// ad. forçar paisagem reaplicado no toque e neutro após assentar (HTML)
+// ad. palco girado no CSS e layout paisagem pelo palco, sem tela cheia
 {
-  assert.ok(html.includes('function screenForceLandscape()'), 'reaplica a trava em gesto seguinte');
-  assert.ok(html.includes('screenForceLandscape();'), 'toque reaplica a paisagem forçada');
-  assert.ok(html.includes('tiltScheduleCalibration();'), 'neutro agendado p/ depois de assentar');
-  console.log('ad. paisagem forçada no início e reaplicada no toque: OK');
+  assert.ok(html.includes('body.stage-rotated #stage'), 'CSS do palco girado');
+  assert.ok(html.includes('rotate(90deg)'), 'giro de 90° do palco');
+  assert.ok(html.includes('@container (orientation: landscape) and (max-height: 500px)'),
+    'layout paisagem consulta o palco, vale girado e deitado');
+  assert.ok(html.includes('applyStagePresentation();'), 'apresentação aplicada');
+  for (const termo of ['requestFullscreen', 'orientation.lock', 'exitFullscreen', 'fullscreenElement']) {
+    assert.ok(!html.includes(termo), 'sem ' + termo + ' no fluxo');
+  }
+  console.log('ad. palco girado sem tela cheia nem trava do sistema: OK');
 }
 
 // af. preferência local: tela/controle não trafegam na sala

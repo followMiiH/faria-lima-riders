@@ -101,3 +101,28 @@ const { tiltSteerFromAngle, tiltAngleFromEvent, controlModeFromStored,
   assert.equal(st.calibrateNext, true);
   console.log('ae. calibração só depois que a tela assenta: OK');
 }
+
+// ag. palco girado pelo jogo (V3-04): ângulo efetivo e sinal da virada
+{
+  const ini2 = html.indexOf('  function effectiveScreenAngle(');
+  assert.ok(ini2 >= 0, 'effectiveScreenAngle no index.html');
+  const fim2 = html.indexOf('  function hasOrientationChanged', ini2);
+  const { effectiveScreenAngle } = new Function(
+    html.slice(ini2, fim2) +
+    '\nfunction normalizeScreenAngle(a){if(typeof a!=="number"||!isFinite(a))return 0;var x=((a%360)+360)%360;return Math.round(x/90)*90%360;}' +
+    '\nreturn { effectiveScreenAngle };'
+  )();
+  assert.equal(effectiveScreenAngle(0, 0), 0, 'retrato: sem giro, nada muda');
+  assert.equal(effectiveScreenAngle(0, 90), 90, 'janela retrato + palco girado = tela a 90°');
+  assert.equal(effectiveScreenAngle(90, 0), 90, 'deitado de verdade: sem giro duplo');
+  assert.equal(effectiveScreenAngle(270, 0), 270);
+  // virada no palco girado segue o mapeamento de 90° (beta):
+  // inclinar p/ direita do jogo sobe beta, p/ esquerda desce
+  const ev = (gamma, beta) => ({ gamma, beta });
+  const eff = effectiveScreenAngle(0, 90);
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(-45, 14), eff), 0) > 0.4,
+    'palco girado: direita vira p/ direita');
+  assert.ok(tiltSteerFromAngle(tiltAngleFromEvent(ev(-45, -14), eff), 0) < -0.4,
+    'palco girado: esquerda vira p/ esquerda');
+  console.log('ag. inclinação no palco girado para o lado certo: OK');
+}
