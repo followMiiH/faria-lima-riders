@@ -6,7 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node testes/servidor.test.js"
+    "test": "node testes/servidor.test.js",
+    "teste:performance": "node testes/carga.js 20",
+    "teste:performance:busca": "node testes/busca-performance.js"
   },
   "engines": {
     "node": ">=18"

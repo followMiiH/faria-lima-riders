@@ -9,7 +9,10 @@ const path = require('path');
 const { URL } = require('url');
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const LIMITE_JOGADORES = 6;
+// Limite publicado: 6 humanos por sala. LIMITE_JOGADORES no ambiente só
+// existe para o teste de performance (V2-02) rodar acima de 6 localmente;
+// sem a variável (caso do Render), o comportamento publicado não muda.
+function limiteDoAmbiente() { const n = Number(process.env.LIMITE_JOGADORES); return Number.isInteger(n) && n >= 2 && n <= 20 ? n : 6; }
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 
 function numeroValido(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -34,6 +37,7 @@ function fechar(ws, codigo = 1000, motivo = '') { if (!ws.aberto) return; ws.abe
 function criarServidor(opcoes = {}) {
   const porta = opcoes.porta ?? opcoes.port ?? Number(process.env.PORT || 3000);
   const graceMs = opcoes.graceMs ?? Number(process.env.FARIA_GRACE_MS || 45000);
+  const limiteJogadores = opcoes.limiteJogadores ?? limiteDoAmbiente();
   const rootDir = path.resolve(opcoes.rootDir || path.join(__dirname, 'jogo'));
   const salas = new Map();
   const sockets = new Set();
@@ -69,12 +73,12 @@ function criarServidor(opcoes = {}) {
     const sala = dados.t === 'join' && salas.get(String(dados.code || '').toUpperCase());
     if (!sala) { enviar(ws, { t: 'reject', msg: 'Sala inexistente.' }); return; }
     if (sala.correndo) { enviar(ws, { t: 'reject', msg: 'A corrida já começou.' }); return; }
-    if (sala.jogadores.filter(j => !j.removido).length >= LIMITE_JOGADORES) { enviar(ws, { t: 'reject', msg: 'A sala está cheia.' }); return; }
+    if (sala.jogadores.filter(j => !j.removido).length >= limiteJogadores) { enviar(ws, { t: 'reject', msg: 'A sala está cheia.' }); return; }
     const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: false, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); enviarLobby(sala);
   }
   function iniciar(j, ws) {
     const sala = j.sala; if (!j.host) return notificar(ws, 'Somente o anfitrião pode iniciar a corrida.'); const humanos = sala.jogadores.filter(x => x.connected && !x.removido); if (humanos.length < 2) return notificar(ws, 'É preciso haver pelo menos 2 jogadores conectados para iniciar.');
-    const seed = semente(); const rng = mulberry32(seed); const slots = embaralhar([{ x: -0.65, dist: -2 }, { x: 0.65, dist: -2 }, { x: -0.65, dist: -5.5 }, { x: 0.65, dist: -5.5 }, { x: -0.65, dist: -9 }, { x: 0.65, dist: -9 }], rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= 6) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
+    const seed = semente(); const rng = mulberry32(seed); const totalGrid = Math.max(6, humanos.length); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
   }
   function mensagem(ws, dados) {
     const j = ws.jogador; if (!j) return aceitar(ws, dados); const sala = j.sala;
