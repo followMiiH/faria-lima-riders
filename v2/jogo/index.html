@@ -6295,6 +6295,28 @@
       actors.push({ r: winner, mood: "win", x: 0.3, scale: 1, label: label(winner, "1º") });
       actors.push({ r: loser, mood: "sad", x: 0.71, scale: 0.92, level: 0.9, label: label(loser, "2º") });
       confetti = true; mood = "win";
+    } else if (mp.active) {
+      // Sala online: TODOS os jogadores reais aparecem para todos,
+      // em fileira por posição final (1º à esquerda). Se o vencedor
+      // for bot, ele comemora junto de todos os reais. A cena é a
+      // mesma em todos os aparelhos — só o "você" muda de lugar.
+      var shown = order.filter(function (r) {
+        return r === winner || r.human || r.remote;
+      });
+      var n = shown.length;
+      var baseScale = { 2: 0.92, 3: 0.85, 4: 0.78, 5: 0.7, 6: 0.63, 7: 0.57 }[n] || 0.57;
+      shown.forEach(function (r, i) {
+        var p = positionOf(r);
+        var isWinner = r === winner;
+        actors.push({ r: r, mood: isWinner ? "win" : "sad",
+          x: (i + 0.5) / n,
+          scale: isWinner ? Math.min(1.02, baseScale * 1.12) : baseScale,
+          level: isWinner ? 0 : (sadLevel[p] || 0.7),
+          labelRow: n >= 4 ? i % 2 : 0,
+          label: label(r, p + "º") });
+      });
+      var realWon = !!(winner.human || winner.remote);
+      confetti = realWon; mood = realWon ? "win" : "sad";
     } else if (mode === 1) {
       var me = humans[0];
       if (pos === 1) {
@@ -6481,14 +6503,23 @@
         drawRainCloud(c, cx, Math.max(headY - H * 0.1, H * 0.11),
           H * 0.16 * actor.scale, t, actor.level);
       }
-      // nome + posição sob o corredor
-      c.font = "800 " + Math.round(H * 0.062) + "px Archivo, sans-serif";
+      // nome + posição sob o corredor; com muitos atores a fonte
+      // encolhe um pouco e os rótulos alternam duas fileiras para
+      // não se sobreporem no celular
+      var nActors = resultScene.actors.length;
+      var fs = H * (nActors >= 7 ? 0.048 : nActors >= 5 ? 0.052
+        : nActors === 4 ? 0.056 : 0.062);
+      c.font = "800 " + Math.round(fs) + "px Archivo, sans-serif";
       c.textAlign = "center"; c.textBaseline = "middle";
       c.fillStyle = "rgba(10,16,24,.55)";
-      var labelW = c.measureText(actor.label).width + H * 0.07;
-      c.beginPath(); c.roundRect(cx - labelW / 2, H * 0.905, labelW, H * 0.075, H * 0.037); c.fill();
+      var labelW = c.measureText(actor.label).width + H * 0.05;
+      var labelCx = Math.max(labelW / 2, Math.min(W - labelW / 2, cx));
+      var staggered = nActors >= 4;
+      var labelY = staggered ? H * (actor.labelRow ? 0.935 : 0.868) : H * 0.905;
+      var labelH = staggered ? H * 0.06 : H * 0.075;
+      c.beginPath(); c.roundRect(labelCx - labelW / 2, labelY, labelW, labelH, labelH / 2); c.fill();
       c.fillStyle = actor.mood === "win" ? "#ffe9a8" : "#c9d5e4";
-      c.fillText(actor.label, cx, H * 0.945);
+      c.fillText(actor.label, labelCx, labelY + labelH / 2 + H * 0.002);
     });
     // confetes caindo (limitados, determinísticos)
     if (resultScene.confetti) {
