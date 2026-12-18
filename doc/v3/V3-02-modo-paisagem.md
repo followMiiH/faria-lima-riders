@@ -1,6 +1,6 @@
 # V3-02 — Modo paisagem opcional na V3
 
-Status: aberta em 2026-12-18
+Status: concluída e publicada em 2026-12-18
 
 ## Pedido
 
@@ -24,3 +24,11 @@ Ainda na V3 (última versão), incluir o modo paisagem para o jogador escolher: 
 - Conferência do site publicado após o deploy: seletor presente com retrato como padrão, `/healthz` ok; V1 e V2 intactas.
 - Teste de performance não é executado nesta issue (só quando solicitado pela responsável pelo projeto).
 - Validação visual em celular físico (deitar, travar, botões e resultado em paisagem) fica para a Michele/Rubão.
+
+## Implementação
+
+- Seletor **Tela: Retrato × Paisagem** na tela inicial, junto do seletor de direção, com retrato pré-selecionado (padrão) e escolha salva no aparelho (`localStorage`, chave `faria-riders-tela`); valor inválido ou ausência de escolha volta para retrato.
+- Ao escolher Paisagem ou ao largar (solo e multiplayer, pelo mesmo caminho de contagem), o jogo tenta tela cheia + `screen.orientation.lock("landscape")` a partir do toque; onde não há trava (ex.: iPhone/Safari) ou o pedido é recusado, mostra aviso curto para virar o celular e o layout se adapta quando o aparelho deita. Voltar para Retrato destrava a orientação e sai da tela cheia apenas se foi o jogo que entrou nela.
+- Layout de paisagem para celular deitado (orientação paisagem com altura baixa): menu aproveitando a largura, HUD e botões de toque nos cantos sem cobrir o centro, contagem, grid de largada, lobby, pausa, ajuda, ranking e resultado legíveis, sem rolagem durante a corrida. No computador, Paisagem só adapta o layout à janela larga, sem forçar tela cheia.
+- Combina com setinhas e com inclinar o celular (eixo de inclinação em paisagem já tratado desde a V3-01, com recalibração do neutro ao girar).
+- Testes novos em `v3/testes/paisagem.test.js` (cenários aa–ac: padrão retrato, decisão travar × avisar × destrancar × só layout, seletor com retrato pré-selecionado), incluídos no `npm test` da V3.
