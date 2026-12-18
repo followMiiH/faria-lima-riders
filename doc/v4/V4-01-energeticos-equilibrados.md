@@ -1,6 +1,6 @@
 # V4-01 — Energéticos que não somem, com energia equilibrada pela posição
 
-Status: aberta em 2026-12-18
+Status: concluída e mergeada em 2026-12-18 (serviço Render da V4 em criação)
 
 ## Pedido da Michele
 
@@ -22,3 +22,13 @@ Nova versão V4, como a V3, com três features (esta é a primeira). Sobre os en
 - Site da V4 publicado e conferido; V1/V2/V3 intactas.
 - Teste de performance não é executado nesta issue.
 - Validação de equilíbrio em jogo real pela Michele/Rubão.
+
+## Implementação
+
+- V4 criada em `v4/` como cópia completa da V3; `render.yaml` ganhou o serviço `faria-lima-riders-v4` sem alterar V1/V2/V3.
+- Lata não some: coleta registrada por corredor (`takenBy`), uma vez por corredor por lata, inclusive bots e remotos; translúcida só na tela de quem já pegou.
+- Carga equilibrada pela distância ao líder na coleta: +15% para o líder, curva suave até +100% (carga cheia) a 120 m atrás, teto na carga cheia; micro-impulso proporcional com teto. Valores em constantes ajustáveis (`CAN_CHARGE_MIN`, `CAN_CHARGE_MAX`, `CAN_GAP_FULL`).
+- Multiplayer: anfitrião decide cada coleta e avisa a sala com carga/impulso calculados; servidor deduplica por lata+corredor e repassa os valores, para o aparelho do coletor aplicar exatamente o mesmo.
+- IA busca latas que ainda não pegou; "Como jogar" e textos internos atualizados.
+- Testes novos `v4/testes/energeticos.test.js` (an–ar) e cenário de servidor atualizado; suíte completa da V4 verde. Teste de performance não executado.
+- Pendente: criação do serviço Render da V4 e validação de equilíbrio em jogo real.
