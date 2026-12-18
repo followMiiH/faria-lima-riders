@@ -89,7 +89,7 @@
   .touch-btn.small { font-size: .6rem; letter-spacing: .04em; width: 62px; height: 62px; }
   .touch-btn.jump { width: 78px; height: 78px; font-size: .78rem; letter-spacing: .05em;
     background: rgba(255,198,39,.88); color: #191204; border-color: #fff3c4; }
-  .touch-btn.jump:active, .touch-btn.jump.held { background: rgba(255,211,77,.98); }
+  .touch-btn.jump.held { background: rgba(255,211,77,.98); }
   @media (max-width: 640px) {
     #touch { padding-left: .55rem; padding-right: .55rem; }
     #touch .cluster { gap: .45rem; }
@@ -97,7 +97,7 @@
     .touch-btn.small { width: 56px; height: 56px; }
     .touch-btn.jump { width: 70px; height: 70px; }
   }
-  .touch-btn:active, .touch-btn.held { background: rgba(226,59,46,.85); }
+  .touch-btn.held { background: rgba(226,59,46,.85); }
   body.touch.racing.mode1 #touch { display: flex; }
   /* durante a corrida, nada de backdrop-filter sobre o canvas:
      o blur de vidro é recalculado a cada frame e derruba o FPS
@@ -2457,7 +2457,38 @@
         if (count() === 0) onChange(false);
         return true;
       },
-      isDown: function () { return count() > 0; }
+      isDown: function () { return count() > 0; },
+      clear: function () {
+        var was = count() > 0;
+        active = {};
+        if (was) onChange(false);
+        return was;
+      }
+    };
+  }
+  /* Setinhas mutuamente exclusivas (V3-05): a última direção
+     pressionada vence. No iPhone o fim do toque pode se perder e a
+     setinha ficava "segurada" para sempre; ao tocar na outra, as
+     duas ficavam ativas e a direção zerava. Pressionar uma libera a
+     outra na hora, mesmo sem o evento de soltar. Função pura. */
+  function createSteering(onChange) {
+    var sides = {
+      left: createTouchTracker(function () { emit(); }),
+      right: createTouchTracker(function () { emit(); })
+    };
+    function emit() { onChange(sides.left.isDown(), sides.right.isDown()); }
+    return {
+      press: function (side, pointerId) {
+        var other = side === "left" ? "right" : "left";
+        sides[other].clear(); // última direção vence
+        return sides[side].down(pointerId);
+      },
+      release: function (side, pointerId) { return sides[side].up(pointerId); },
+      clearSide: function (side) { return sides[side].clear(); },
+      clear: function () { sides.left.clear(); sides.right.clear(); },
+      state: function () {
+        return { left: sides.left.isDown(), right: sides.right.isDown() };
+      }
     };
   }
   function createJumpLatch() {
@@ -2469,30 +2500,60 @@
     };
   }
   var jumpLatch = createJumpLatch();
+  var steering = createSteering(function (left, right) {
+    touch.left = left; touch.right = right;
+    document.getElementById("t-left").classList.toggle("held", left);
+    document.getElementById("t-right").classList.toggle("held", right);
+  });
+  var touchClearers = [];
+  function clearTouchButtons() {
+    for (var i = 0; i < touchClearers.length; i++) touchClearers[i]();
+  }
   function bindTouch(id, prop) {
     var el = document.getElementById(id);
-    var tracker = createTouchTracker(function (down) {
+    var isSteering = prop === "left" || prop === "right";
+    var tracker = isSteering ? null : createTouchTracker(function (down) {
       touch[prop] = down;
       el.classList.toggle("held", down);
     });
+    function clearButton() {
+      if (isSteering) steering.clearSide(prop); else tracker.clear();
+    }
+    touchClearers.push(clearButton);
     function on(e) {
       e.preventDefault();
-      if (!tracker.down(e.pointerId)) return;
+      var accepted = isSteering ? steering.press(prop, e.pointerId)
+                                 : tracker.down(e.pointerId);
+      if (!accepted) return;
       if (prop === "jump") jumpLatch.press();
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: segue pelo rastreio */ }
     }
     function off(e) {
       e.preventDefault();
-      tracker.up(e.pointerId);
+      if (isSteering) steering.release(prop, e.pointerId);
+      else tracker.up(e.pointerId);
+    }
+    function touchOff(e) {
+      // caminho reserva do iOS: se nenhum dedo resta neste botão,
+      // ele está solto mesmo que o pointerup tenha se perdido
+      if (!e.targetTouches || e.targetTouches.length === 0) clearButton();
     }
     el.addEventListener("pointerdown", on);
     el.addEventListener("pointerup", off);
     el.addEventListener("pointercancel", off);
     el.addEventListener("lostpointercapture", off);
+    el.addEventListener("touchend", touchOff);
+    el.addEventListener("touchcancel", touchOff);
     // sem pointerleave: deslizar o dedo para fora da borda não cancela
   }
   bindTouch("t-left", "left"); bindTouch("t-right", "right");
   bindTouch("t-brake", "brake"); bindTouch("t-boost", "boost"); bindTouch("t-jump", "jump");
+  // soltar garantido: foco/visibilidade perdidos limpam os botões
+  window.addEventListener("blur", clearTouchButtons);
+  window.addEventListener("pagehide", clearTouchButtons);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) clearTouchButtons();
+  });
 
   /* ===== controle de direção: setinhas (padrão) × inclinar o celular =====
      Funções puras primeiro (testadas em testes/inclinacao.test.js). */
@@ -6649,6 +6710,7 @@
   function beginCountdown() {
     applyStagePresentation(); // paisagem selecionado: palco deitado, sem tela cheia
     jumpLatch.clear();
+    clearTouchButtons();
     // neutro só depois que a tela estiver deitada e assentada
     if (tilt.active) tiltScheduleCalibration();
     showDrawPanel(); // grid sorteado visível durante a contagem
@@ -6992,6 +7054,7 @@
     }
   }
   function finishRace() {
+    clearTouchButtons();
     state = "finished";
     if (mp.active) { mp.racing = false; mpSend({ t: "raceEnd" }); } // sala liberada p/ revanche/novos amigos
     document.body.classList.remove("racing");

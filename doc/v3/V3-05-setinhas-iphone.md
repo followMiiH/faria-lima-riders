@@ -1,6 +1,6 @@
 # V3-05 — Setinhas travadas no iPhone durante a corrida
 
-Status: aberta em 2026-12-18
+Status: concluída e publicada em 2026-12-18 (reteste no iPhone pendente)
 
 ## Relato da Michele (teste em iPhone real)
 
@@ -28,3 +28,14 @@ Status: aberta em 2026-12-18
 - Site publicado conferido após o deploy; V1/V2 intactas. Só a V3 muda.
 - Teste de performance não é executado nesta issue.
 - Validação final no iPhone por quem relatou.
+
+## Implementação (2026-12-18)
+
+- Causa: o fim do toque podia se perder no iPhone, deixando a setinha registrada como segurada; ao tocar na outra, as duas ficavam ativas e a direção zerava. O visual `:active` também podia ficar "grudado".
+- Correção só no registro do toque, sem alterar layout/sensação do retrato:
+  - Setinhas mutuamente exclusivas: a última direção pressionada vence e libera a outra na hora.
+  - Soltar por vários caminhos: fim/cancelamento do ponteiro, fim/cancelamento do toque quando nenhum dedo resta no botão, perda de foco/visibilidade da página, largada e fim da corrida limpam os botões.
+  - Visual acompanha só o estado real registrado (sem `:active`).
+  - Multitoque direção + PULO/TURBO/FREIO preservado, sem salto duplo.
+- Testes: cenários ak–am em `v3/testes/toque.test.js` simulando a sequência do iPhone; suíte completa da V3 verde.
+- Pendência: reteste no iPhone por quem relatou.
