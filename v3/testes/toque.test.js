@@ -1,0 +1,62 @@
+'use strict';
+/* Botões de toque (V3-04): rastreio por pointerId e registro do
+   PULO, extraídos do index.html. Sem dependências. */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'jogo', 'index.html'), 'utf8');
+const ini = html.indexOf('  function createTouchTracker(onChange) {');
+const fim = html.indexOf('  var jumpLatch = createJumpLatch();', ini);
+assert.ok(ini >= 0 && fim > ini, 'funções de toque encontradas no index.html');
+const { createTouchTracker, createJumpLatch } = new Function(
+  html.slice(ini, fim) + '\nreturn { createTouchTracker, createJumpLatch };'
+)();
+
+// ah. multitoque: um dedo não cancela o outro
+{
+  const estados = [];
+  const jump = createTouchTracker((down) => estados.push(down));
+  const right = createTouchTracker(() => {});
+  right.down(1); // dedo segurando a direção
+  assert.equal(jump.down(2), true, 'segundo dedo desce no PULO');
+  assert.equal(jump.isDown(), true);
+  assert.equal(jump.down(2), false, 'mesmo dedo de novo não duplica');
+  // cancelamento/soltura do dedo da direção não afeta o PULO
+  right.up(1);
+  assert.equal(jump.isDown(), true, 'PULO continua pressionado');
+  // pointercancel do próprio dedo solta só ele
+  assert.equal(jump.up(2), true);
+  assert.equal(jump.isDown(), false);
+  assert.deepEqual(estados, [true, false], 'transições uma vez cada');
+  // dois dedos no mesmo botão: soltar um mantém pressionado
+  jump.down(3); jump.down(4); jump.up(3);
+  assert.equal(jump.isDown(), true, 'segundo dedo mantém o botão');
+  jump.up(4);
+  assert.equal(jump.isDown(), false);
+  // soltar dedo desconhecido não faz nada
+  assert.equal(jump.up(99), false);
+  console.log('ah. multitoque por pointerId, sem cancelamento cruzado: OK');
+}
+
+// ai. toque rápido no PULO não se perde entre quadros
+{
+  const latch = createJumpLatch();
+  assert.equal(latch.consume(), false, 'sem toque, sem pulo');
+  latch.press(); // desceu e subiu antes do próximo quadro
+  assert.equal(latch.consume(), true, 'toque rápido registrado');
+  assert.equal(latch.consume(), false, 'consumido uma vez só (sem salto duplo)');
+  latch.press(); latch.clear();
+  assert.equal(latch.consume(), false, 'limpeza na largada descarta toque antigo');
+  console.log('ai. PULO rápido registrado uma vez: OK');
+}
+
+// aj. fiação no HTML: captura, sem pointerleave, latch no input
+{
+  assert.ok(html.includes('el.setPointerCapture(e.pointerId)'), 'captura do ponteiro');
+  assert.ok(!html.includes('addEventListener("pointerleave"'), 'sair da borda não cancela');
+  assert.ok(html.includes('jumpLatch.press()'), 'descida do dedo registra o pulo');
+  assert.ok(html.includes('jumpLatch.consume()'), 'input consome o registro');
+  assert.ok(html.includes('jumpLatch.clear()'), 'largada limpa registro antigo');
+  console.log('aj. fiação dos botões de toque: OK');
+}
