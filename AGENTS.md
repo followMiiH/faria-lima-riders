@@ -19,3 +19,8 @@ Convenções do projeto para quem for contribuir, com qualquer ferramenta.
 
 - Roteiro em `doc/v2/roteiro-teste-performance.md`; cenário permanente atual: sala com 20 jogadores simultâneos (`npm run teste:performance` em `v2/`, fora da suíte regressiva `npm test`).
 - O teste de performance não faz parte da suíte regressiva e só é executado quando solicitado pela responsável pelo projeto, nunca automaticamente em rotinas ou issues seguintes.
+
+## Contribuições e merge para a main
+
+- A branch `main` é protegida: só entra código via Pull Request, com aprovação da mantenedora (`@followMiiH`, revisora obrigatória via `.github/CODEOWNERS`) e conversas resolvidas. Force push e exclusão da `main` são bloqueados.
+- Quem contribui propõe as mudanças em Pull Request para a `develop` (ou para a `main`, quando for o caso); o merge do Pull Request da `develop` para a `main` é feito somente pela mantenedora.
