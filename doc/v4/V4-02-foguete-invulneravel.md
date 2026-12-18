@@ -1,6 +1,6 @@
 # V4-02 — Item especial: foguete invulnerável por 10 segundos
 
-Status: aberta em 2026-12-18
+Status: concluída e publicada em 2026-12-18
 
 ## Pedido da Michele
 
@@ -21,3 +21,14 @@ Status: aberta em 2026-12-18
 - Suíte completa da V4 verde; site publicado e conferido; V1/V2/V3 intactas.
 - Teste de performance não é executado nesta issue.
 - Validação visual/sensação pela Michele/Rubão.
+
+## Implementação
+
+- Três itens especiais dourados por corrida (posições determinísticas validadas longe de obstáculos, latas, cruzamentos e da ilha; nasceram a 291 m, 532 m e 816 m), maiores e mais brilhantes que as latas, com foguetinho desenhado e anel no chão. Como as latas, o item não some: cada corredor coleta uma vez (translúcido na tela de quem já pegou), para o líder não monopolizar.
+- Ao coletar, ativa na hora por **10 segundos** (`ROCKET_TIME`): o corredor flutua sobre um foguete brilhando (halo, corpo, aletas e chama), com subida e pouso suaves e piscada nos 2 segundos finais. Sem ganho de velocidade; direção continua respondendo (setinhas/inclinar/teclado). Pegar outro item durante o efeito renova os 10 segundos.
+- Sem colisão durante o efeito: obstáculos fixos e dinâmicos são atravessados (marcados para o pouso não punir se o efeito acabar sobre eles), a ilha não empurra nem freia, e a separação entre jogadores é ignorada — não perde velocidade nem derruba ninguém. Sem tela tremendo.
+- Contagem regressiva em pill dourada no HUD de quem está de foguete (com barra dos 10 s) e no rótulo de nome dos outros corredores.
+- Bots incluídos: a IA busca o item e, de foguete, ignora ameaças. Multiplayer: anfitrião decide cada coleta e avisa a sala (servidor deduplica por item+corredor, só aceita do anfitrião) e o tempo restante viaja no estado de rede (`rk`), para todos verem o foguete brilhando.
+- "Como jogar" e README da V4 atualizados. Só a V4 mudou; V1 congelada, V2/V3 intactas, padrões retrato/setinhas e sala de 6 mantidos.
+- Testes novos `v4/testes/foguete.test.js` (as–aw: ativação/duração/renovação/pouso, coleta por corredor com bots, ausência de colisão, multiplayer, item raro/visual/contagem) e cenário de servidor h2 (rocket por corredor, idempotente, só anfitrião); suíte completa da V4 verde. Teste de performance não executado.
+- Pendente: validação visual/sensação pela Michele/Rubão (brilho, flutuação, contagem e os 10 segundos em jogo real).
