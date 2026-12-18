@@ -1,6 +1,15 @@
 # V3-01 — V3 com opção de controle inclinando o celular
 
-Status: aberta em 2026-12-18
+Status: concluída e mergeada na `main` em 2026-12-18; criação do serviço `faria-lima-riders-v3` no Render e conferência do site publicado em seguida; validação da sensação de inclinar em celular físico com a Michele/Rubão
+
+## Implementação
+
+- V3 em `v3/` a partir da cópia completa da V2 (mesmo servidor de salas); só mudam `jogo/index.html`, `README.md`, `package.json` e o teste novo `testes/inclinacao.test.js`.
+- Seletor **Direção: Setinhas × Inclinar o celular** na tela inicial, setinhas como padrão (sem escolha salva vale setinhas), escolha salva em `localStorage`.
+- Modo inclinar: `deviceorientation` com permissão pedida no toque quando o navegador exige (iOS), neutro calibrado a cada largada, zona morta de 3°, proporcional até a virada máxima em 22° (mesma velocidade lateral máxima das setinhas), suavização, retrato/paisagem tratados, setinhas somem da tela (pulo/turbo/freio ficam), teclado continua valendo, solo e multiplayer por aparelho.
+- Sem sensor ou permissão negada: aviso na tela e volta para as setinhas, sem travar.
+- Testes: cenários novos x–z (padrão setinhas, zona morta/proporcional/limite/neutro, orientação da tela e evento sem sensor) e suíte completa da V3 verde, incluindo os cenários herdados. Teste de performance não executado, conforme a regra.
+- `render.yaml` ganhou o serviço `faria-lima-riders-v3` sem alterar V1/V2.
 
 ## Pedido
 
