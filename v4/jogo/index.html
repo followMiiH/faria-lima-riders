@@ -90,6 +90,12 @@
   .touch-btn.jump { width: 78px; height: 78px; font-size: .78rem; letter-spacing: .05em;
     background: rgba(255,198,39,.88); color: #191204; border-color: #fff3c4; }
   .touch-btn.jump.held { background: rgba(255,211,77,.98); }
+  /* botão de item (V4-03): levantado no meio, sem apertar os
+     clusters de direção/ação no retrato nem na paisagem */
+  #touch .cluster.item-cluster { align-self: flex-end; margin-bottom: 84px; }
+  .touch-btn.item { font-size: .62rem; letter-spacing: .04em; }
+  .touch-btn.item.has-item { background: rgba(55,200,217,.92); color: #06222b;
+    border-color: #bdf3ff; font-size: 1.5rem; }
   @media (max-width: 640px) {
     #touch { padding-left: .55rem; padding-right: .55rem; }
     #touch .cluster { gap: .45rem; }
@@ -596,6 +602,7 @@
     .touch-btn { width: 58px; height: 58px; font-size: 1.25rem; }
     .touch-btn.small { width: 52px; height: 52px; font-size: .54rem; }
     .touch-btn.jump { width: 64px; height: 64px; font-size: .68rem; }
+    #touch .cluster.item-cluster { margin-bottom: 72px; }
     /* contagem e grid de largada */
     #countdown { gap: .45rem; }
     #lights { padding: .42rem .6rem; gap: .45rem; }
@@ -675,6 +682,9 @@
       <div class="cluster">
         <button class="touch-btn" id="t-left" aria-label="Virar para a esquerda">◀</button>
         <button class="touch-btn" id="t-right" aria-label="Virar para a direita">▶</button>
+      </div>
+      <div class="cluster item-cluster">
+        <button class="touch-btn small item" id="t-item" aria-label="Usar item guardado">ITEM</button>
       </div>
       <div class="cluster">
         <button class="touch-btn small" id="t-brake" aria-label="Frear ou derrapar">FREIO<br>DRIFT</button>
@@ -768,6 +778,7 @@
           <li><b>Rachadura, poça, tampa, galho, buraco e cone</b> dá para desviar <b>ou pular</b> (bunny hop): pulo limpo rende carga de estilo, drift no ar rende mais.</li>
           <li>O <b>turbo tem carga finita</b> e não regenera sozinho: pegue as <b>latas de energético</b> na faixa para recarregar — <b>elas não somem: cada corredor pega a mesma lata uma vez</b>, e <b>quem está mais atrás recebe mais energia</b> (o líder ganha pouco, quem está bem atrás enche a carga), para a corrida ficar mais equilibrada. Sem carga, sem turbo — e a tela nunca treme. Ao acionar o turbo e na largada, o corredor dá <b>uma agachadinha para pegar embalo</b> e mantém a postura inclinada enquanto o turbo durar, com os pés sempre no deck.</li>
           <li><b>Item especial — foguete:</b> três itens dourados raros na pista. Quem passa por um <b>troca o veículo por um foguete brilhando por 10 segundos</b>, flutuando e <b>sem colidir com obstáculos, objetos nem outros jogadores</b> — atravessa tudo sem perder velocidade. A contagem aparece na tela e, ao fim, pousa suave de volta ao veículo normal. Cada corredor pega cada item uma vez.</li>
+          <li><b>Caixas de item:</b> passe por uma caixa para guardar um item — <b>quem está na metade da frente recebe casca de banana</b> (solta atrás; quem passar por cima escorrega e rodopia) e <b>quem está na metade de trás recebe um capacete</b> para jogar no jogador da frente. Um item por vez; toque no botão <b>ITEM</b> (ou aperte <kbd>Q</kbd>) para usar. Dá para desviar da banana ou pular por cima — e de foguete ninguém é afetado.</li>
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas não somem: cada um pega a sua, com mais energia para quem está atrás.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
           <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar. Sem tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
@@ -780,6 +791,7 @@
           <div><kbd>S</kbd> ou <kbd>↓</kbd> freio/drift</div>
           <div><kbd>Shift</kbd> turbo (gasta carga)</div>
           <div><kbd>Espaço</kbd> ou <kbd>E</kbd> <b>pular</b> · segure o freio no ar = drift aéreo</div>
+          <div><kbd>Q</kbd> usar o <b>item</b> guardado (banana/capacete)</div>
         </div>
         <button class="start-btn" id="btn-help-close">VOLTAR</button>
       </div>
@@ -1360,6 +1372,72 @@
     var up = Math.min(1, (ROCKET_TIME - r.rocketT) / 0.6);
     var down = Math.min(1, r.rocketT / 0.8);
     return Math.max(0, Math.min(up, down));
+  }
+  /* Itens estilo kart (V4-03): caixas na pista dão casca de
+     banana para a metade da frente (defesa: solta atrás) e
+     capacete para a metade de trás (ataque: joga para a frente),
+     para a corrida ficar mais disputada. Um item por vez; a
+     caixa reaparece depois de alguns segundos. Escorregão e
+     capacetada só custam velocidade/ritmo — nunca eliminam,
+     sem tremida de tela — e quem está de foguete não é afetado. */
+  var BOX_RESPAWN = 6;        // caixa reaparece após 6 s
+  var BOX_RADIUS = 0.72;      // raio lateral de coleta (m, generoso)
+  var BANANA_LIFE = 25;       // banana some sozinha após 25 s
+  var BANANA_HALF = 0.30;     // meia-largura da casca no chão (m)
+  var BANANA_FACTOR = 0.38;   // velocidade de quem escorrega (fração)
+  var HELMET_FACTOR = 0.45;   // velocidade de quem leva a capacetada
+  var HELMET_HALF = 0.34;     // meia-largura do capacete voador (m)
+  var HELMET_RANGE = 42;      // alcance máximo do arremesso (m)
+  var SPIN_TIME = 1.1;        // rodopio/atordoamento (s)
+  function itemForPosition(pos, total) {
+    return pos <= Math.ceil(total / 2) ? "banana" : "capacete";
+  }
+  function itemLabel(item) {
+    return item === "banana" ? "casca de banana" : "capacete";
+  }
+  function applyItemHit(r, kind) {
+    if (r.rocketT > 0 || r.finished || r.spinT > 0.25) return false;
+    r.speed *= kind === "banana" ? BANANA_FACTOR : HELMET_FACTOR;
+    r.spinT = SPIN_TIME;
+    r.flash = 1; r.drifting = false; r.driftCharge = 0;
+    r.styleChain = 0; r.styleTimer = 0;
+    r.itemHits = (r.itemHits || 0) + 1;
+    if (r.human && state === "racing") {
+      toast(kind === "banana" ? "Escorregou na casca de banana!"
+                              : "Capacete na cabeça!", "#ff5a47");
+      beep(160, 0.2, "sawtooth", 0.12, 70);
+    }
+    return true;
+  }
+  /* Contato justo com a casca: só encostando de verdade, com o
+     trecho varrido no subpasso; pular por cima evita, foguete
+     atravessa, e o dono tem 1 s de graça ao soltar. */
+  function bananaContact(r, b) {
+    if (r.rocketT > 0 || r.finished || r.jumpY > 0.25) return false;
+    if (b.grace > 0 && canKeyOf(r) === b.ownerKey) return false;
+    if (b.dist < r.prevDist - 0.5 || b.dist > r.dist + 0.5) return false;
+    var dx = Math.min(Math.abs(b.x - r.prevX), Math.abs(b.x - r.x));
+    return dx < BANANA_HALF + 0.22;
+  }
+  /* Passo do capacete voador: avança e devolve o primeiro
+     corredor atingido no trecho varrido (ou null). Foguete é
+     atravessado sem efeito; quem já está rodopiando também não
+     leva outra. Errou o alcance: h.dead e ele some. */
+  function stepHelmet(h, dt, racers) {
+    var prev = h.dist;
+    h.dist += h.speed * dt;
+    h.travelled += h.speed * dt;
+    if (h.travelled > HELMET_RANGE) h.dead = true;
+    var hit = null;
+    for (var i = 0; i < racers.length; i++) {
+      var r = racers[i];
+      if (canKeyOf(r) === h.ownerKey || r.finished) continue;
+      if (r.rocketT > 0 || r.spinT > 0.25) continue;
+      if (r.dist < prev - 0.5 || r.dist > h.dist + 0.5) continue;
+      if (Math.abs(r.x - h.x) >= HELMET_HALF + 0.22) continue;
+      if (!hit || r.dist < hit.dist) hit = r;
+    }
+    return hit;
   }
   var CAN_RADIUS = 0.62;      // raio lateral de coleta (m, generoso)
   var CROUCH_DUR = 0.30;      // duração da agachadinha p/ pegar embalo (s)
@@ -2053,6 +2131,61 @@
     return items;
   })();
 
+  /* Caixas de item (V4-03): seis pela pista, em posições
+     validadas longe de obstáculos, latas, foguetes, cruzamentos
+     e da ilha — prêmio legível de longe, nunca obstáculo. A
+     caixa some ao ser pega e reaparece após BOX_RESPAWN. */
+  var ITEM_BOXES = (function buildItemBoxes() {
+    var rnd = mulberry32(20261219);
+    var boxes = [];
+    function distOk(d) {
+      if (d < 70 || d > TRACK - 60) return false;
+      if (d > PINCH.warn - 8 && d < PINCH.end + 12) return false;
+      for (var i = 0; i < obstacles.length; i++)
+        if (Math.abs(obstacles[i].dist - d) < 9) return false;
+      for (var j = 0; j < CANS.length; j++)
+        if (Math.abs(CANS[j].dist - d) < 14) return false;
+      for (var k = 0; k < ROCKETS.length; k++)
+        if (Math.abs(ROCKETS[k].dist - d) < 16) return false;
+      if ([250, 500, 750].some(function (cp) { return Math.abs(cp - d) < 16; })) return false;
+      for (var m = 0; m < boxes.length; m++)
+        if (Math.abs(boxes[m].dist - d) < 110) return false;
+      return true;
+    }
+    [150, 330, 470, 640, 790, 920].forEach(function (anchor) {
+      var placed = null;
+      for (var off = 0; off <= 60 && !placed; off += 1) {
+        var tries = off === 0 ? [anchor] : [anchor + off, anchor - off];
+        for (var ti = 0; ti < tries.length && !placed; ti++) {
+          if (!distOk(tries[ti])) continue;
+          var baseX = (rnd() * 2 - 1) * 0.85;
+          var laneTries = [baseX, -baseX, 0.75, -0.75, 0.4, -0.4, 0];
+          for (var li = 0; li < laneTries.length; li++) {
+            var clear = true;
+            for (var oi = 0; oi < obstacles.length; oi++) {
+              var o = obstacles[oi];
+              if (Math.abs(o.dist - tries[ti]) < 13 &&
+                  Math.abs(o.x - laneTries[li]) < TYPES[o.type].halfM + RACER_HALF + 0.55) clear = false;
+            }
+            if (clear) {
+              placed = { dist: tries[ti], x: laneTries[li], seed: rnd() * 10, respawnT: 0 };
+              break;
+            }
+          }
+        }
+      }
+      if (placed) boxes.push(placed);
+    });
+    boxes.sort(function (a, b) { return a.dist - b.dist; });
+    return boxes;
+  })();
+  var bananas = [];   // cascas soltadas na pista {id, dist, x, life, grace, ownerKey}
+  var helmets = [];   // capacetes voando {id, dist, x, speed, travelled, ownerKey, dead}
+  var itemSeq = 0;    // sequência dos eventos de item (dedupe na sala)
+  function resetItems() {
+    ITEM_BOXES.forEach(function (bx) { bx.respawnT = 0; });
+    bananas = []; helmets = []; itemSeq = 0;
+  }
 
   /* ================= desafios dinâmicos =================
      Pedestres, bicicletas, e-bikes, ciclistas em sentido contrário
@@ -2404,6 +2537,7 @@
       drifting: false, driftCharge: 0, driftDir: 0, boostTimer: 0, prevBrake: false, boosting: false,
       prevBoostIn: false, crouchT: 0, prevLaunchCrouch: false, boostLeanK: 0, fovK: 0,
       noChargeFlash: 0, noChargeToastT: 0, canWarned: false, rocketT: 0, rockets: 0,
+      heldItem: null, itemHeldT: 0, itemReqT: 0, prevItemIn: false, spinT: 0, itemHits: 0,
       jumpY: 0, prevJumpY: 0, jumpV: 0, airborne: false, prevJump: false, jumpBuffer: 0,
       landSquash: 0, airDrift: false, airDriftTimer: 0, jumps: 0, cleared: 0,
       styleChain: 0, styleTimer: 0, bestChain: 0,
@@ -2419,6 +2553,7 @@
     obstacles.forEach(function (o) { o.hitFlags = {}; o.nearFlags = {}; o.jumpFlags = {}; });
     CANS.forEach(function (cn) { cn.takenBy = {}; });
     ROCKETS.forEach(function (rk) { rk.takenBy = {}; }); // coleta por corredor, zerada a cada largada
+    resetItems();
     var rivalSlots = [
       { x: -0.65, dist: -2,   skill: 0.965 },
       { x:  0.65, dist: -2,   skill: 0.98 },
@@ -2452,6 +2587,7 @@
     }
     lastDraw = racers.map(function (r) { return { cast: r.color, human: r.human }; });
     racers.forEach(function (r, i) { r.idx = i; });
+    updateItemButton();
     resetDynamics();
     buildMarkers();
   }
@@ -2467,6 +2603,7 @@
     obstacles.forEach(function (o) { o.hitFlags = {}; o.nearFlags = {}; o.jumpFlags = {}; });
     CANS.forEach(function (cn) { cn.takenBy = {}; });
     ROCKETS.forEach(function (rk) { rk.takenBy = {}; });
+    resetItems();
     var ordered = grid.slice().sort(function (a, b) {
       var rank = function (g) { return g.id === mp.myId ? 0 : g.kind === "human" ? 1 : 2; };
       return rank(a) - rank(b);
@@ -2484,6 +2621,7 @@
     lastDraw = racers.map(function (r) {
       return { cast: r.color, human: r.human, remote: r.remote };
     });
+    updateItemButton();
     resetDynamics();
     buildMarkers();
   }
@@ -2509,6 +2647,8 @@
       r.drifting = !!r.net.dr;
       r.crouchT = Math.max(0, (r.net.cr || 0) - dt);
       r.rocketT = Math.max(0, (r.net.rk || 0) - age);
+      r.spinT = Math.max(0, (r.net.sp || 0) - age);
+      r.heldItem = r.net.it === 1 ? "banana" : r.net.it === 2 ? "capacete" : null;
       r.airborne = r.jumpY > 0.02;
     }
     r.boostLeanK += ((r.boosting && !r.airborne ? 1 : 0) - r.boostLeanK) * Math.min(1, dt * 6);
@@ -2516,6 +2656,7 @@
     r.pushPhase += dt * (2.2 + r.speed * 0.6);
     r.flash = Math.max(0, r.flash - dt * 2.2);
     if (!r.net && r.rocketT > 0) r.rocketT = Math.max(0, r.rocketT - dt);
+    if (!r.net && r.spinT > 0) r.spinT = Math.max(0, r.spinT - dt);
     if (r.landSquash > 0) r.landSquash = Math.max(0, r.landSquash - dt * 5);
   }
 
@@ -2646,6 +2787,22 @@
   }
   bindTouch("t-left", "left"); bindTouch("t-right", "right");
   bindTouch("t-brake", "brake"); bindTouch("t-boost", "boost"); bindTouch("t-jump", "jump");
+  /* Botão de item (V4-03): toque momentâneo usa o item guardado
+     do jogador local; o rótulo mostra o que está guardado. */
+  function updateItemButton() {
+    var el = document.getElementById("t-item");
+    if (!el) return;
+    var me = racers[0];
+    var item = me && me.human ? me.heldItem : null;
+    el.textContent = item === "banana" ? "🍌" : item === "capacete" ? "🪖" : "ITEM";
+    el.classList.toggle("has-item", !!item);
+    el.setAttribute("aria-label", item
+      ? "Usar item guardado: " + itemLabel(item) : "Sem item guardado");
+  }
+  document.getElementById("t-item").addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (state === "racing" && racers[0]) requestUseItem(racers[0]);
+  });
   // soltar garantido: foco/visibilidade perdidos limpam os botões
   window.addEventListener("blur", clearTouchButtons);
   window.addEventListener("pagehide", clearTouchButtons);
@@ -2949,11 +3106,13 @@
         left: left, right: right, steer: steer,
         brake: keys.KeyS || (mode === 1 && keys.ArrowDown) || touch.brake,
         boost: keys.ShiftLeft || keys.ShiftRight || touch.boost,
-        jump: keys.Space || keys.KeyE || touch.jump || jumpLatch.consume()
+        jump: keys.Space || keys.KeyE || touch.jump || jumpLatch.consume(),
+        item: keys.KeyQ
       };
     }
     return { accel: keys.ArrowUp, left: keys.ArrowLeft, right: keys.ArrowRight, brake: keys.ArrowDown,
-             boost: keys.Enter || keys.NumpadEnter, jump: keys.Period || keys.Numpad0 };
+             boost: keys.Enter || keys.NumpadEnter, jump: keys.Period || keys.Numpad0,
+             item: keys.Comma || keys.Numpad1 };
   }
 
   /* ================= audio ================= */
@@ -3149,6 +3308,7 @@
       r.fovK += (0 - r.fovK) * Math.min(1, dt * 3.2);
       r.pushPhase += dt * 3;
       tickRocket(r, dt);
+      if (r.spinT > 0) r.spinT = Math.max(0, r.spinT - dt);
       integrateJump(r, dt);
       if (r.landSquash > 0) r.landSquash = Math.max(0, r.landSquash - dt * 5);
       return;
@@ -3156,11 +3316,16 @@
     if (tickRocket(r, dt) && r.human && state === "racing") {
       toast("Foguete acabou — pouso suave!", "#ffc627");
     }
+    if (r.spinT > 0) r.spinT = Math.max(0, r.spinT - dt);
+    if (r.heldItem) r.itemHeldT += dt;
+    if (r.itemReqT > 0) r.itemReqT = Math.max(0, r.itemReqT - dt);
     var steer = 0, accelIn = false, brakeIn = false, boostIn = false, jumpIn = false;
     if (r.human) {
       var inp = humanInput(r);
       steer = (typeof inp.steer === "number") ? inp.steer : ((inp.right ? 1 : 0) - (inp.left ? 1 : 0));
       accelIn = !!inp.accel; brakeIn = !!inp.brake; boostIn = !!inp.boost; jumpIn = !!inp.jump;
+      if (inp.item && !r.prevItemIn) requestUseItem(r);
+      r.prevItemIn = !!inp.item;
     } else {
       var target = -Math.sign(curvatureAt(r.dist + 25)) * 0.5 + Math.sin(raceTime * 0.32 + r.wobble) * 0.48;
       var aiAirDriftIn = false;
@@ -3208,6 +3373,15 @@
           break;
         }
       }
+      // casca de banana na pista: a IA desvia como de um obstáculo
+      for (var bai = 0; bai < bananas.length && !(r.rocketT > 0); bai++) {
+        var ba = bananas[bai], badz = ba.dist - r.dist;
+        if (badz > 2 && badz < 20 && Math.abs(ba.x - r.x) < 0.75) {
+          target = ba.x + (ba.x > 0 ? -1 : 1) * 0.95;
+          aiThreat = true;
+          break;
+        }
+      }
       // lata de energético: a IA busca a próxima que ela ainda não
       // pegou quando a carga está baixa e não há ameaça mandando
       // na linha (a lata não some: cada corredor coleta uma vez)
@@ -3217,6 +3391,14 @@
           var rk2 = ROCKETS[rki], rkdz = rk2.dist - r.dist;
           if (rkdz > 42) break;
           if (rkdz > 1 && !canTakenBy(rk2, r)) { target = rk2.x; aiThreat = true; break; }
+        }
+      }
+      // caixa de item: a IA busca a próxima se não guarda item
+      if (!aiThreat && !r.heldItem) {
+        for (var bxi = 0; bxi < ITEM_BOXES.length; bxi++) {
+          var bx2 = ITEM_BOXES[bxi], bxdz = bx2.dist - r.dist;
+          if (bxdz > 38) break;
+          if (bxdz > 1 && bx2.respawnT <= 0) { target = bx2.x; aiThreat = true; break; }
         }
       }
       if (!aiThreat && r.boost < 0.85) {
@@ -3242,6 +3424,22 @@
                 r.dist > 130 && Math.abs(curvatureAt(r.dist)) < 0.002;
       brakeIn = Math.abs(curvatureAt(r.dist + 18)) > 0.0042 && r.speed > 13.4;
       if (aiAirDriftIn) brakeIn = true; // drift no ar ocasional da IA
+      // IA usa o item guardado com critério simples e justo:
+      // banana com alguém atrás por perto, capacete com alguém
+      // à frente alinhado; segurando há muito tempo, usa mesmo
+      // assim. Decisão espaçada por corredor, sem reflexo perfeito.
+      if (r.heldItem && state === "racing" &&
+          hash(Math.floor(raceTime * 1.4) * 7.3 + r.idx * 13.7) < 0.5) {
+        var aiUse = r.itemHeldT > 9;
+        for (var aui = 0; aui < racers.length && !aiUse; aui++) {
+          var ao = racers[aui], adz = ao.dist - r.dist;
+          if (ao === r || ao.finished) continue;
+          if (r.heldItem === "banana" && adz < -5 && adz > -24) aiUse = true;
+          if (r.heldItem === "capacete" && adz > 5 && adz < 30 &&
+              Math.abs(ao.x - r.x) < 0.9) aiUse = true;
+        }
+        if (aiUse) requestUseItem(r);
+      }
     }
     r.steerVis = steer;
 
@@ -3594,6 +3792,136 @@
           beep(660, 0.22, "sine", 0.09, 1760);
         }
       }
+    }
+  }
+  /* Caixas de item (V4-03): coleta decidida como as latas — no
+     multiplayer só o anfitrião decide e avisa a sala com o item
+     já sorteado pela posição, para todos guardarem o mesmo.
+     Quem já guarda um item passa pela caixa sem pegar. */
+  function collectItemBoxes() {
+    if (mp.active && !mp.isHost) return;
+    for (var bxi = 0; bxi < ITEM_BOXES.length; bxi++) {
+      var bx = ITEM_BOXES[bxi];
+      if (bx.respawnT > 0) continue;
+      for (var ri = 0; ri < racers.length; ri++) {
+        var r = racers[ri];
+        if (r.finished || r.heldItem) continue;
+        if (bx.dist < r.prevDist - 2 || bx.dist > r.dist + 2) continue;
+        var sweptBx = r.prevDist - RACER_DEPTH <= bx.dist + 0.3 &&
+                      r.dist + RACER_DEPTH >= bx.dist - 0.3;
+        if (!sweptBx) continue;
+        if (Math.abs(bx.x - lateralAtDist(r, bx.dist)) >= BOX_RADIUS) continue;
+        var item = itemForPosition(positionOf(r), racers.length);
+        bx.respawnT = BOX_RESPAWN;
+        r.heldItem = item; r.itemHeldT = 0;
+        if (mp.active) mpBroadcast({ t: "itembox", seq: ++itemSeq,
+          box: bxi, winner: r.netId, item: item });
+        spawnParticles(bx.dist, bx.x, 0.7, 14,
+          ["#37c8d9", "#ffc627", "#ffffff"], 2.6, 2.4, 0.55, 0.07, 3);
+        if (r.human) {
+          updateItemButton();
+          if (state === "racing") {
+            toast("Item: " + itemLabel(item) + "! Toque ITEM para usar", "#37c8d9");
+            beep(740, 0.14, "sine", 0.08, 1180);
+          }
+        }
+        break; // uma caixa, um corredor por vez
+      }
+    }
+  }
+  function spawnBanana(id, dist, x, ownerKey) {
+    if (bananas.some(function (b) { return b.id === id; })) return;
+    bananas.push({ id: id, dist: dist, x: x, life: BANANA_LIFE,
+                   grace: 1, ownerKey: ownerKey });
+  }
+  function spawnHelmet(id, dist, x, speed, ownerKey) {
+    if (helmets.some(function (h) { return h.id === id; })) return;
+    helmets.push({ id: id, dist: dist, x: x, speed: speed,
+                   travelled: 0, ownerKey: ownerKey, dead: false });
+  }
+  /* Uso do item: quem decide é o anfitrião (ou o jogo local).
+     Convidado pede pelo itemreq e o item só sai da mão quando o
+     anfitrião confirma no itemuse — banana/capacete nascem com
+     a mesma posição em todos os aparelhos. */
+  function requestUseItem(r) {
+    if (state !== "racing" || !r.heldItem || r.finished) return false;
+    if (mp.active && !mp.isHost) {
+      if (r.itemReqT > 0) return false;
+      r.itemReqT = 0.6;
+      mpSend({ t: "itemreq" });
+      return true;
+    }
+    return hostUseItem(r);
+  }
+  function hostUseItem(r) {
+    var item = r.heldItem;
+    if (!item || r.finished) return false;
+    r.heldItem = null; r.itemHeldT = 0;
+    var id = ++itemSeq;
+    var dist, x = r.x, speed = 0;
+    if (item === "banana") {
+      dist = r.dist - 2.2;
+      spawnBanana(id, dist, x, canKeyOf(r));
+    } else {
+      dist = r.dist + 1.6;
+      speed = Math.max(23, r.speed + 11);
+      spawnHelmet(id, dist, x, speed, canKeyOf(r));
+    }
+    if (mp.active) mpBroadcast({ t: "itemuse", seq: id, who: r.netId,
+      item: item, dist: Math.round(dist * 100) / 100,
+      x: Math.round(x * 1000) / 1000, speed: Math.round(speed * 100) / 100 });
+    if (r.human) {
+      updateItemButton();
+      if (state === "racing") {
+        toast(item === "banana" ? "Casca de banana na pista!"
+                                : "Capacete voando!", "#ffc627");
+        beep(560, 0.12, "sine", 0.07, 980);
+      }
+    }
+    return true;
+  }
+  /* Bananas e capacetes em cena: vida/expiração em todos os
+     aparelhos; acerto decidido só pelo anfitrião (ou local) e
+     avisado à sala — a vítima remota aplica no aparelho dela. */
+  function updateItems(dt) {
+    var authority = !mp.active || mp.isHost;
+    for (var bi = bananas.length - 1; bi >= 0; bi--) {
+      var b = bananas[bi];
+      b.life -= dt;
+      if (b.grace > 0) b.grace -= dt;
+      if (b.life <= 0) { bananas.splice(bi, 1); continue; }
+      if (!authority) continue;
+      for (var ri = 0; ri < racers.length; ri++) {
+        var r = racers[ri];
+        if (!bananaContact(r, b)) continue;
+        bananas.splice(bi, 1);
+        spawnParticles(b.dist, b.x, 0.4, 12,
+          ["#ffc627", "#fff3c4", "#ffffff"], 2.6, 2.0, 0.5, 0.07, 4);
+        if (mp.active) mpBroadcast({ t: "itemhit", seq: ++itemSeq,
+          kind: "banana", victim: r.netId, banana: b.id });
+        if (!r.remote) applyItemHit(r, "banana");
+        else r.spinT = SPIN_TIME;
+        break;
+      }
+    }
+    for (var hi = helmets.length - 1; hi >= 0; hi--) {
+      var h = helmets[hi];
+      var hit = stepHelmet(h, dt, authority ? racers : []);
+      if (hit) {
+        helmets.splice(hi, 1);
+        spawnParticles(hit.dist, hit.x, 0.9, 12,
+          ["#ff5a47", "#ffc627", "#ffffff"], 2.8, 2.2, 0.5, 0.07, 4);
+        if (mp.active) mpBroadcast({ t: "itemhit", seq: ++itemSeq,
+          kind: "capacete", victim: hit.netId, helmet: h.id });
+        if (!hit.remote) applyItemHit(hit, "capacete");
+        else hit.spinT = SPIN_TIME;
+      } else if (h.dead) {
+        helmets.splice(hi, 1); // errou: some no fim do alcance
+      }
+    }
+    for (var bxi = 0; bxi < ITEM_BOXES.length; bxi++) {
+      if (ITEM_BOXES[bxi].respawnT > 0)
+        ITEM_BOXES[bxi].respawnT = Math.max(0, ITEM_BOXES[bxi].respawnT - dt);
     }
   }
   function separateRacers(dt) {
@@ -5134,6 +5462,91 @@
     if (faded) ctx.globalAlpha = 1;
   }
 
+  /* Caixa de item (V4-03): cubo ciano brilhante flutuando com
+     "?" — prêmio legível de longe, nunca obstáculo. */
+  function drawItemBox(bx, p, dz) {
+    var x = p.x, gy = p.y, u = p.scale;
+    var bobM = 0.72 + Math.sin(animTime * 3 + bx.seed * 4) * 0.08;
+    var cy = gy - bobM * u;
+    var pulse = 0.5 + 0.5 * Math.sin(animTime * 4.2 + bx.seed * 5);
+    ctx.strokeStyle = "rgba(55,200,217," + (0.45 + pulse * 0.35).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(2, 0.045 * u);
+    ctx.beginPath(); ctx.ellipse(x, gy - 0.01 * u, 0.5 * u, 0.15 * u, 0, 0, 7); ctx.stroke();
+    shadowEllipse(x, gy, 0.22 * u);
+    var haloR = Math.max(15, 0.8 * u);
+    var halo = ctx.createRadialGradient(x, cy, 2, x, cy, haloR);
+    halo.addColorStop(0, "rgba(55,200,217," + (0.42 + pulse * 0.2).toFixed(3) + ")");
+    halo.addColorStop(1, "rgba(55,200,217,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, cy, haloR, 0, 7); ctx.fill();
+    var w = 0.56 * u, h = 0.56 * u;
+    var grad = ctx.createLinearGradient(x - w / 2, cy - h / 2, x + w / 2, cy + h / 2);
+    grad.addColorStop(0, "#7fe7f5"); grad.addColorStop(0.5, "#22b8d4");
+    grad.addColorStop(1, "#0e7d99");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, cy - h / 2, w, h, 0.1 * u); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.95)";
+    ctx.lineWidth = Math.max(1.4, 0.032 * u); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 " + Math.max(11, 0.42 * u) + "px 'Baloo 2', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("?", x, cy + 0.02 * u);
+  }
+  /* Casca de banana no chão: amarela, grande e com anel suave —
+     vista com antecedência, sempre dá para desviar ou pular. */
+  function drawBanana(b, p, dz) {
+    var x = p.x, gy = p.y, u = p.scale;
+    var blink = b.life < 3 ? (Math.sin(animTime * 10) > 0 ? 1 : 0.35) : 1;
+    ctx.globalAlpha = blink;
+    ctx.strokeStyle = "rgba(255,198,39,.55)";
+    ctx.lineWidth = Math.max(1.6, 0.04 * u);
+    ctx.beginPath(); ctx.ellipse(x, gy - 0.01 * u, 0.44 * u, 0.14 * u, 0, 0, 7); ctx.stroke();
+    shadowEllipse(x, gy, 0.24 * u);
+    ctx.fillStyle = "#ffd23f";
+    ctx.strokeStyle = "rgba(120,72,10,.8)";
+    ctx.lineWidth = Math.max(1.2, 0.026 * u);
+    [-0.34, -0.12, 0.12, 0.34].forEach(function (off) {
+      ctx.beginPath();
+      ctx.moveTo(x, gy - 0.06 * u);
+      ctx.quadraticCurveTo(x + off * u, gy - 0.42 * u,
+                           x + off * 1.5 * u, gy - 0.30 * u);
+      ctx.quadraticCurveTo(x + off * 0.7 * u, gy - 0.16 * u, x, gy - 0.02 * u);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = "#8a5a12";
+    ctx.beginPath(); ctx.ellipse(x, gy - 0.05 * u, 0.07 * u, 0.045 * u, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* Capacete voando: cúpula vermelha girando na altura do peito. */
+  function drawHelmet(h, p, dz) {
+    var x = p.x, gy = p.y, u = p.scale;
+    var cy = gy - 0.95 * u;
+    shadowEllipse(x, gy, 0.2 * u);
+    ctx.save();
+    ctx.translate(x, cy);
+    ctx.rotate(Math.sin(animTime * 14 + h.id) * 0.5);
+    var w = 0.52 * u, hh = 0.34 * u;
+    var grad = ctx.createLinearGradient(-w / 2, -hh, w / 2, 0);
+    grad.addColorStop(0, "#ff8a75"); grad.addColorStop(0.5, "#e23b2a");
+    grad.addColorStop(1, "#a31f12");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, w / 2, Math.PI, 0);
+    ctx.lineTo(w / 2, hh * 0.28); ctx.lineTo(-w / 2, hh * 0.28);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.lineWidth = Math.max(1.3, 0.03 * u); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-w * 0.09, -w / 2, w * 0.18, w / 2 + hh * 0.28);
+    ctx.strokeStyle = "#141a24";
+    ctx.lineWidth = Math.max(1.4, 0.035 * u);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.34, hh * 0.28);
+    ctx.quadraticCurveTo(0, hh * 0.95, w * 0.34, hh * 0.28);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   /* Desafios de chão pré-renderizados (cone, poça, tampa,
      rachadura, buraco): volume, textura, bevel e sombra interna
      desenhados uma vez em alta resolução e cacheados por variante
@@ -6098,6 +6511,8 @@
     ctx.scale(1 + squash * 0.07 + crouchE * 0.055 + boostLeanE * 0.022,
               1 - squash * 0.11 - crouchE * 0.105 - boostLeanE * 0.048);
     ctx.rotate(r.lean * 0.16 + (r.drifting ? r.driftDir * 0.1 : 0) +
+               (r.spinT > 0 ? Math.sin((SPIN_TIME - r.spinT) * 13) * 0.38 *
+                              Math.min(1, r.spinT / SPIN_TIME) : 0) +
                (r.airborne ? clamp(-r.jumpV * 0.016, -0.07, 0.05) : 0) +
                (r.airborne && r.airDrift ? r.lean * 0.22 : 0));
 
@@ -6582,6 +6997,21 @@
                      faded: canTakenBy(rk, me) });
       }
     });
+    ITEM_BOXES.forEach(function (bx) {
+      var d = bx.dist - me.dist;
+      if (bx.respawnT <= 0 && d > -3 && d < 230)
+        items.push({ dz: d, kind: "itembox", dist: bx.dist, lane: bx.x, box: bx });
+    });
+    bananas.forEach(function (b) {
+      var d = b.dist - me.dist;
+      if (d > -3 && d < 210)
+        items.push({ dz: d, kind: "banana", dist: b.dist, lane: b.x, banana: b });
+    });
+    helmets.forEach(function (h) {
+      var d = h.dist - me.dist;
+      if (d > -3 && d < 210)
+        items.push({ dz: d, kind: "helmet", dist: h.dist, lane: h.x, helmet: h });
+    });
     [0, TRACK].forEach(function (d0) { // pórtico só na largada e na chegada; cruzamento fica limpo
       var d = d0 - me.dist;
       if (d > -4 && d < 205) items.push({ dz: d, kind: "arch", dist: d0, lane: 0, at: d0 });
@@ -6622,6 +7052,9 @@
       else if (it.kind === "obstacle") drawObstacle(it.ob, p, it.dz);
       else if (it.kind === "can") drawCan(it.can, p, it.dz, it.faded);
       else if (it.kind === "rocketitem") drawRocketItem(it.item, p, it.dz, it.faded);
+      else if (it.kind === "itembox") drawItemBox(it.box, p, it.dz);
+      else if (it.kind === "banana") drawBanana(it.banana, p, it.dz);
+      else if (it.kind === "helmet") drawHelmet(it.helmet, p, it.dz);
       else if (it.kind === "dynamic") drawDynamic(it.dyn, p, it.dz);
       else if (it.kind === "rider") {
         var r = it.racer;
@@ -6631,7 +7064,8 @@
           var fs = clamp(h * 0.11, 10, 15);
           ctx.font = "800 " + fs + "px Archivo, sans-serif";
           var label = r.color.name + (r.remote ? " · amigo" : "") +
-            (r.rocketT > 0 ? " · foguete " + Math.ceil(r.rocketT) + "s" : "");
+            (r.rocketT > 0 ? " · foguete " + Math.ceil(r.rocketT) + "s" : "") +
+            (r.heldItem === "banana" ? " · 🍌" : r.heldItem === "capacete" ? " · 🪖" : "");
           var tw = ctx.measureText(label).width + 14;
           var ly = p.y - r.jumpY * u - rocketFloatK(r) * h * 0.34 - h - fs - 8;
           ctx.fillStyle = "rgba(13,18,27,.72)";
@@ -6787,6 +7221,20 @@
       ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
       ctx.fillText(rkTxt, vp.x + vp.w / 2, rkY + 23 * u);
+    }
+
+    // item guardado: pill acima do distintivo de posição
+    if (r.heldItem) {
+      var itTxt = (r.heldItem === "banana" ? "🍌 Banana" : "🪖 Capacete") +
+                  " · ITEM/Q";
+      ctx.font = "800 " + 14 * u + "px Archivo, sans-serif";
+      var itW = ctx.measureText(itTxt).width + 28 * u;
+      var itX = vp.x + pad, itY = by - 40 * u;
+      ctx.fillStyle = "rgba(10,60,74,.88)";
+      ctx.beginPath(); ctx.roundRect(itX, itY, itW, 30 * u, 15 * u); ctx.fill();
+      ctx.strokeStyle = "#37c8d9"; ctx.lineWidth = Math.max(1.2, 1.8 * u); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+      ctx.fillText(itTxt, itX + itW / 2, itY + 20 * u);
     }
 
     if (Math.abs(r.x) > ROAD_HALF && r.speed > 3) {
@@ -7914,6 +8362,16 @@
       applyCanTaken(msg.can, msg.winner, msg.charge, msg.impulse);
     } else if (msg.t === "rocket") {
       applyRocketTaken(msg.item, msg.winner);
+    } else if (msg.t === "itembox") {
+      applyItemBoxTaken(msg.box, msg.winner, msg.item);
+    } else if (msg.t === "itemreq") {
+      // convidado pediu para usar: anfitrião valida e confirma
+      if (mp.isHost && msg.from && mp.racerById[msg.from])
+        hostUseItem(mp.racerById[msg.from]);
+    } else if (msg.t === "itemuse") {
+      applyItemUse(msg);
+    } else if (msg.t === "itemhit") {
+      applyItemHitMsg(msg);
     } else if (msg.t === "left") {
       delete mp.remoteStates[msg.id];
       var r = mp.racerById[msg.id];
@@ -7984,6 +8442,51 @@
       winner.rocketT = ROCKET_TIME; // o estado de rede mantém o relógio
     }
   }
+  function applyItemBoxTaken(boxIdx, winnerId, item) {
+    var bx = ITEM_BOXES[boxIdx];
+    if (!bx) return;
+    bx.respawnT = BOX_RESPAWN;
+    var winner = mp.racerById[winnerId];
+    if (!winner) return;
+    winner.heldItem = item; winner.itemHeldT = 0;
+    spawnParticles(bx.dist, bx.x, 0.7, 14,
+      ["#37c8d9", "#ffc627", "#ffffff"], 2.6, 2.4, 0.55, 0.07, 3);
+    if (winner.human) {
+      updateItemButton();
+      if (state === "racing") {
+        toast("Item: " + itemLabel(item) + "! Toque ITEM para usar", "#37c8d9");
+        beep(740, 0.14, "sine", 0.08, 1180);
+      }
+    }
+  }
+  function applyItemUse(msg) {
+    var who = mp.racerById[msg.who];
+    if (who) { who.heldItem = null; who.itemHeldT = 0; }
+    if (msg.item === "banana")
+      spawnBanana(msg.seq, msg.dist, msg.x, msg.who);
+    else
+      spawnHelmet(msg.seq, msg.dist, msg.x, msg.speed || 24, msg.who);
+    if (who && who.human) {
+      updateItemButton();
+      if (state === "racing") {
+        toast(msg.item === "banana" ? "Casca de banana na pista!"
+                                    : "Capacete voando!", "#ffc627");
+        beep(560, 0.12, "sine", 0.07, 980);
+      }
+    }
+  }
+  function applyItemHitMsg(msg) {
+    if (msg.banana !== undefined)
+      bananas = bananas.filter(function (b) { return b.id !== msg.banana; });
+    if (msg.helmet !== undefined)
+      helmets = helmets.filter(function (h) { return h.id !== msg.helmet; });
+    var victim = mp.racerById[msg.victim];
+    if (!victim) return;
+    spawnParticles(victim.dist, victim.x, 0.7, 12,
+      ["#ffc627", "#ff5a47", "#ffffff"], 2.8, 2.2, 0.5, 0.07, 4);
+    if (victim.human) applyItemHit(victim, msg.kind);
+    else victim.spinT = SPIN_TIME; // visual; velocidade vem da rede
+  }
   /* --- corrida sincronizada --- */
   function connectedCount() {
     return mp.players.filter(function (pl) {
@@ -8052,6 +8555,8 @@
       dr: r.drifting ? 1 : 0,
       cr: Math.round(r.crouchT * 100) / 100,
       rk: Math.round((r.rocketT || 0) * 10) / 10,
+      it: r.heldItem === "banana" ? 1 : r.heldItem === "capacete" ? 2 : 0,
+      sp: Math.round((r.spinT || 0) * 10) / 10,
       fin: r.finished ? 1 : 0,
       ft: r.finishTime
     };
@@ -8060,7 +8565,8 @@
     var r = mp.racerById[s.id];
     if (!r || !r.puppet || r.left) return;
     r.net = { d: s.d, x: s.x, v: s.v, jy: s.jy, lean: s.lean,
-              b: s.b, dr: s.dr, cr: s.cr, rk: s.rk || 0, t: performance.now() };
+              b: s.b, dr: s.dr, cr: s.cr, rk: s.rk || 0,
+              it: s.it || 0, sp: s.sp || 0, t: performance.now() };
     if (s.fin && !r.finished) {
       r.finished = true;
       r.finishTime = s.ft || raceTime;
@@ -8418,6 +8924,8 @@
         });
         collectCans(); // lata não some: coleta por corredor, energia pela posição
         collectRockets(); // item raro: 10 s de foguete invulnerável
+        collectItemBoxes(); // caixa: banana p/ frente, capacete p/ trás
+        updateItems(sdt); // bananas/capacetes: acerto do anfitrião
         separateRacers(sdt);
       }
       updateParticles(dt);
