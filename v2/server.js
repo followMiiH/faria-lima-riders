@@ -1,0 +1,103 @@
+/* Servidor de salas do Faria Lima Riders — Node.js puro, sem dependências externas. */
+'use strict';
+
+const http = require('http');
+const net = require('net');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { URL } = require('url');
+
+const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const LIMITE_JOGADORES = 6;
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+
+function numeroValido(v) { return typeof v === 'number' && Number.isFinite(v); }
+function idAleatorio(prefixo) { return `${prefixo}-${crypto.randomBytes(8).toString('hex')}`; }
+function tokenAleatorio() { return crypto.randomBytes(24).toString('base64url'); }
+function castValido(v) { return Number.isInteger(v) && v >= 0 && v <= 19; }
+function embaralhar(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function mulberry32(seed) { return function () { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function semente() { return crypto.randomBytes(4).readUInt32LE(0); }
+
+function frame(opcode, payload) {
+  const p = Buffer.isBuffer(payload) ? payload : Buffer.from(payload || '');
+  let h;
+  if (p.length < 126) h = Buffer.from([0x80 | opcode, p.length]);
+  else if (p.length <= 0xffff) { h = Buffer.alloc(4); h[0] = 0x80 | opcode; h[1] = 126; h.writeUInt16BE(p.length, 2); }
+  else { h = Buffer.alloc(10); h[0] = 0x80 | opcode; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); }
+  return Buffer.concat([h, p]);
+}
+function enviar(ws, objeto) { if (ws.aberto) { try { ws.socket.write(frame(1, JSON.stringify(objeto))); } catch (_) { ws.aberto = false; } } }
+function fechar(ws, codigo = 1000, motivo = '') { if (!ws.aberto) return; ws.aberto = false; ws.socket.write(frame(8, Buffer.concat([Buffer.from([codigo >> 8, codigo & 255]), Buffer.from(motivo)]))); ws.socket.end(); }
+
+function criarServidor(opcoes = {}) {
+  const porta = opcoes.porta ?? opcoes.port ?? Number(process.env.PORT || 3000);
+  const graceMs = opcoes.graceMs ?? Number(process.env.FARIA_GRACE_MS || 45000);
+  const rootDir = path.resolve(opcoes.rootDir || path.join(__dirname, 'jogo'));
+  const salas = new Map();
+  const sockets = new Set();
+
+  function jogadoresDaSala(sala) { return sala.jogadores.filter(j => !j.removido).map(j => ({ id: j.id, castIdx: j.castIdx, host: j.host, team: null, connected: !!j.connected })); }
+  function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
+  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], correndo: false, cans: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
+  function escolherCast(sala, pedido) { const usados = new Set(sala.jogadores.filter(j => !j.removido).map(j => j.castIdx)); if (castValido(pedido) && !usados.has(pedido)) return { idx: pedido, atribuido: false }; for (let i = 0; i < 20; i++) if (!usados.has(i)) return { idx: i, atribuido: true }; return { idx: 0, atribuido: true }; }
+  function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, isHost: j.host, players: jogadoresDaSala(j.sala) }); }
+  function notificar(ws, msg) { enviar(ws, { t: 'notice', msg }); }
+  function remover(j, definitiva = true) {
+    const sala = j.sala; if (j.timer) clearTimeout(j.timer); j.timer = null;
+    if (!definitiva) { j.connected = false; j.ws = null; enviarLobby(sala); return; }
+    j.removido = true; j.connected = false; j.ws = null; const eraHost = j.host; sala.jogadores = sala.jogadores.filter(x => x !== j); if (sala.terminaram) sala.terminaram.delete(j.id); verificarFim(sala);
+    sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'left', id: j.id }));
+    if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, players: jogadoresDaSala(sala) })); } }
+    if (!sala.jogadores.length) salas.delete(sala.code); else enviarLobby(sala);
+  }
+  function verificarFim(sala) { if (!sala.correndo || !sala.grid) return; const humanos = sala.grid.filter(g => g.kind === 'human').map(g => g.id).filter(id => sala.jogadores.some(x => x.id === id && x.connected)); if (humanos.length && humanos.every(id => sala.terminaram.has(id))) { sala.correndo = false; sala.cans.clear(); sala.terminaram.clear(); } }
+  function desconectar(j) { if (!j || j.removido || !j.connected) return; j.connected = false; j.ws = null; enviarLobby(j.sala); j.timer = setTimeout(() => remover(j, true), graceMs); }
+  function desligarWs(ws) { if (ws.jogador) desconectar(ws.jogador); sockets.delete(ws); }
+
+  function aceitar(ws, dados) {
+    if (dados.t !== 'rejoin' && dados.t !== 'create' && dados.t !== 'join') { notificar(ws, 'Ação inválida para uma conexão sem sala.'); return; }
+    if (dados.t === 'create') {
+      const sala = criarSala(); const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: true, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); return;
+    }
+    if (dados.t === 'rejoin') {
+      const sala = salas.get(String(dados.code || '').toUpperCase()); const j = sala && sala.jogadores.find(x => x.token === dados.token && !x.removido);
+      if (!j || j.connected) { enviar(ws, { t: 'reject', msg: 'Reconexão inválida ou expirada.' }); return; }
+      j.connected = true; j.ws = ws; if (j.timer) clearTimeout(j.timer); j.timer = null; ws.jogador = j; if (!sala.jogadores.some(x => x.host)) { j.host = true; sala.hostId = j.id; } welcome(j, ws); enviarLobby(sala); if (sala.correndo && sala.grid && sala.grid.some(g => g.id === j.id)) enviar(ws, { t: 'start', seed: sala.seed, grid: sala.grid, startInMs: 0 }); return;
+    }
+    const sala = dados.t === 'join' && salas.get(String(dados.code || '').toUpperCase());
+    if (!sala) { enviar(ws, { t: 'reject', msg: 'Sala inexistente.' }); return; }
+    if (sala.correndo) { enviar(ws, { t: 'reject', msg: 'A corrida já começou.' }); return; }
+    if (sala.jogadores.filter(j => !j.removido).length >= LIMITE_JOGADORES) { enviar(ws, { t: 'reject', msg: 'A sala está cheia.' }); return; }
+    const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: false, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); enviarLobby(sala);
+  }
+  function iniciar(j, ws) {
+    const sala = j.sala; if (!j.host) return notificar(ws, 'Somente o anfitrião pode iniciar a corrida.'); const humanos = sala.jogadores.filter(x => x.connected && !x.removido); if (humanos.length < 2) return notificar(ws, 'É preciso haver pelo menos 2 jogadores conectados para iniciar.');
+    const seed = semente(); const rng = mulberry32(seed); const slots = embaralhar([{ x: -0.65, dist: -2 }, { x: 0.65, dist: -2 }, { x: -0.65, dist: -5.5 }, { x: 0.65, dist: -5.5 }, { x: -0.65, dist: -9 }, { x: 0.65, dist: -9 }], rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= 6) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: null }); } sala.correndo = true; sala.cans.clear(); sala.grid = grid; sala.seed = seed; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, startInMs: 400 }));
+  }
+  function mensagem(ws, dados) {
+    const j = ws.jogador; if (!j) return aceitar(ws, dados); const sala = j.sala;
+    if (dados.t === 'cast') { if (sala.correndo) return; if (!castValido(dados.castIdx) || sala.jogadores.some(x => x !== j && x.castIdx === dados.castIdx && !x.removido)) return enviar(ws, { t: 'notice', msg: 'Esse personagem já está ocupado.' }); j.castIdx = dados.castIdx; enviarLobby(sala); return; }
+    if (dados.t === 'start') return sala.correndo ? undefined : iniciar(j, ws);
+    if (dados.t === 'state' && sala.correndo) { if (!dados.s || typeof dados.s !== 'object') return; const s = { ...dados.s, id: j.id }; if (Object.entries(s).some(([k, v]) => k !== 'id' && typeof v === 'number' && !Number.isFinite(v))) return; const agora = Date.now(); if (agora - (ws.janelaState || 0) >= 1000) { ws.janelaState = agora; ws.contagem = 0; } if (++ws.contagem > 40) return; enviarParaOutros(sala, j, { t: 'states', list: [s] }); return; }
+    if (dados.t === 'states' && sala.correndo && j.host && Array.isArray(dados.list)) { const list = dados.list.filter(s => s && typeof s === 'object' && Object.entries(s).every(([k, v]) => k === 'id' || (typeof v !== 'number' || Number.isFinite(v)))); enviarParaOutros(sala, j, { t: 'states', list }); return; }
+    if (dados.t === 'can' && sala.correndo && j.host) { const chave = String(dados.can); if (sala.cans.has(chave)) return; sala.cans.add(chave); enviarParaOutros(sala, j, { t: 'can', can: dados.can, winner: dados.winner }); return; }
+    if (dados.t === 'raceEnd' && sala.correndo) { sala.terminaram.add(j.id); verificarFim(sala); return; }
+    if (dados.t === 'bye') { remover(j, true); return fechar(ws); }
+  }
+  function enviarParaOutros(sala, origem, msg) { sala.jogadores.forEach(x => x.connected && x !== origem && enviar(x.ws, msg)); }
+
+  function tratarFrames(ws, dados) {
+    ws.buffer = Buffer.concat([ws.buffer, dados]);
+    while (ws.buffer.length >= 2) { const b0 = ws.buffer[0], b1 = ws.buffer[1]; const fin = !!(b0 & 0x80), opcode = b0 & 15, masked = !!(b1 & 0x80); let len = b1 & 127, p = 2; if (len === 126) { if (ws.buffer.length < 4) return; len = ws.buffer.readUInt16BE(2); p = 4; } else if (len === 127) { if (ws.buffer.length < 10) return; const n = ws.buffer.readBigUInt64BE(2); if (n > BigInt(10 * 1024 * 1024)) return fechar(ws, 1009, 'Payload grande'); len = Number(n); p = 10; } if (!masked) return fechar(ws, 1002, 'Cliente deve mascarar'); if (ws.buffer.length < p + 4 + len) return; const chave = ws.buffer.subarray(p, p + 4); p += 4; const corpo = Buffer.alloc(len); for (let i = 0; i < len; i++) corpo[i] = ws.buffer[p + i] ^ chave[i % 4]; ws.buffer = ws.buffer.subarray(p + len); if (opcode === 8) { fechar(ws); desligarWs(ws); return; } if (opcode === 9) { ws.socket.write(frame(10, corpo)); continue; } if (opcode === 10) { ws.pong = Date.now(); continue; } if (opcode === 0) { ws.fragmentos.push(corpo); if (!fin) continue; const completo = Buffer.concat(ws.fragmentos); ws.fragmentos = []; try { mensagem(ws, JSON.parse(completo.toString('utf8'))); } catch (_) {} continue; } if (opcode === 1) { if (!fin) { ws.fragmentos = [corpo]; ws.opcode = opcode; continue; } try { mensagem(ws, JSON.parse(corpo.toString('utf8'))); } catch (_) {} } }
+  }
+
+  const servidor = http.createServer((req, res) => { const url = new URL(req.url, 'http://localhost'); if (url.pathname === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('ok'); } if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } let rel; try { rel = decodeURIComponent(url.pathname); } catch (_) { res.writeHead(400); return res.end(); } if (rel === '/') rel = '/index.html'; const alvo = path.resolve(rootDir, '.' + rel); if (alvo !== rootDir && !alvo.startsWith(rootDir + path.sep)) { res.writeHead(403); return res.end('Acesso negado'); } fs.stat(alvo, (err, st) => { if (err || !st.isFile()) return res.writeHead(404).end('Não encontrado'); const cab = { 'content-type': TIPOS[path.extname(alvo).toLowerCase()] || 'application/octet-stream', 'cache-control': rel === '/index.html' ? 'no-store' : 'public, max-age=3600' }; res.writeHead(200, cab); if (req.method === 'HEAD') return res.end(); fs.createReadStream(alvo).pipe(res); }); });
+  servidor.on('upgrade', (req, socket) => { const url = new URL(req.url, 'http://localhost'); if (url.pathname !== '/ws' || req.headers.upgrade?.toLowerCase() !== 'websocket' || !req.headers['sec-websocket-key']) return socket.destroy(); const aceite = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64'); socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${aceite}\r\n\r\n`); const ws = { socket, aberto: true, buffer: Buffer.alloc(0), fragmentos: [], contagem: 0, pong: Date.now() }; sockets.add(ws); socket.on('data', d => tratarFrames(ws, d)); socket.on('end', () => { desligarWs(ws); socket.end(); }); socket.on('close', () => desligarWs(ws)); socket.on('error', () => desligarWs(ws)); });
+  const heartbeat = setInterval(() => sockets.forEach(ws => { if (Date.now() - ws.pong > 60000) return fechar(ws, 1001, 'Timeout'); if (ws.aberto) ws.socket.write(frame(9, Buffer.alloc(0))); }), 25000); heartbeat.unref();
+  servidor.start = cb => servidor.listen(porta, '0.0.0.0', cb); servidor.closeAll = cb => { clearInterval(heartbeat); sockets.forEach(ws => fechar(ws)); servidor.close(cb); }; servidor.salas = salas; return servidor;
+}
+
+if (require.main === module) { const servidor = criarServidor(); servidor.start(() => console.log(`Faria Lima Riders ouvindo em 0.0.0.0:${servidor.address().port}`)); }
+module.exports = { createServer: criarServidor };

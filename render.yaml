@@ -5,3 +5,15 @@ services:
     branch: main
     buildCommand: ""
     staticPublishPath: ./v1/jogo
+  - type: web
+    name: faria-lima-riders-v2
+    runtime: node
+    plan: free
+    branch: main
+    rootDir: ./v2
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
