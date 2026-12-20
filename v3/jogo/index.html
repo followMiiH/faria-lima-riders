@@ -140,7 +140,9 @@
      corredores vem abaixo, em largura total, sem laranja na frente
      nem recorte lateral escondendo personagem. */
   .menu-hero { overflow: hidden; display: flex; flex-direction: column; }
-  .menu-hero img { flex: none; display: block; width: 100%; height: clamp(150px, 20dvh, 200px); object-fit: cover; object-position: center 34%; }
+  /* rostos da capa ficam entre ~18% e ~36% da altura da arte:
+     o recorte mira essa faixa em todos os contextos */
+  .menu-hero img { flex: none; display: block; width: 100%; height: clamp(150px, 20dvh, 200px); object-fit: cover; object-position: center 28%; }
   .menu-hero .hero-text { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
     padding: .85rem 1.3rem .95rem; background: linear-gradient(100deg, #f97316 0%, #ea580c 100%); }
   .menu-hero h1.game-title { font-size: clamp(2.1rem, 5.2vw, 3rem); }
@@ -223,15 +225,17 @@
   .cast-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: .55rem; margin-bottom: .85rem; align-items: stretch; }
   .cast-card {
     background: linear-gradient(180deg,#22314a,#182233); border: 3px solid #3a4a61; border-radius: 13px;
-    padding: .35rem .35rem .45rem; text-align: center; color: #f5f7fa; position: relative;
+    padding: .3rem .3rem .4rem; text-align: center; color: #f5f7fa; position: relative;
     display: flex; flex-direction: column;
   }
   .cast-pick {
     background: none; border: 0; padding: 0; margin: 0; color: inherit; cursor: pointer;
     text-align: center; width: 100%; flex: 1;
+    /* foto sempre colada ao topo do card, nome grande ou não */
+    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
   }
   .cast-details-btn {
-    margin-top: .45rem; min-height: 42px; width: 100%; border-radius: 9px; cursor: pointer;
+    margin-top: .35rem; min-height: 38px; width: 100%; border-radius: 9px; cursor: pointer;
     border: 2px solid #4a5f7d; background: #101c2e; color: #cfe0f4;
     font-weight: 800; font-size: .74rem; letter-spacing: .02em;
     display: inline-flex; align-items: center; justify-content: center; gap: .32rem;
@@ -240,11 +244,12 @@
   .cast-details-btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
   .cast-card.sel-p1 .cast-details-btn { border-color: rgba(47,191,90,.65); }
   .cast-card:hover { border-color: #7d93b5; }
-  .cast-card b { display: block; font-size: 1rem; margin-top: .3rem; font-family: "Baloo 2", sans-serif; }
+  .cast-card b { display: block; font-size: .95rem; line-height: 1.12; min-height: 2.24em; margin-top: .28rem; font-family: "Baloo 2", sans-serif; }
   .cast-card span.desc { display: block; font-size: .64rem; color: #aebccf; line-height: 1.3; }
   .cast-card.sel-p1 { border-color: #2fbf5a; background: linear-gradient(180deg,#17351f,#182233); box-shadow: 0 0 0 3px rgba(47,191,90,.45); }
-  .cast-frame { position: relative; border-radius: 9px; overflow: hidden; background: #fff; border: 1px solid rgba(255,255,255,.55); }
-  .cast-frame img { display: block; width: 100%; height: 134px; object-fit: cover; object-position: 50% 0%; }
+  .cast-frame { position: relative; flex: none; border-radius: 9px; overflow: hidden; background: #fff; border: 1px solid rgba(255,255,255,.55); }
+  /* foto quadrada: altura = largura da coluna, card mais baixo */
+  .cast-frame img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: cover; object-position: 50% 0%; }
   .pick-badge {
     position: absolute; right: .35rem; bottom: .35rem; display: none;
     font-size: .6rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase;
@@ -504,7 +509,7 @@
     #menu .panel { padding: 0 0 .85rem; max-height: calc(100dvh - 1.2rem); }
     .home-body { padding: .8rem .85rem 0; }
     /* v04 paisagem: recorte baixo o bastante p/ rostos e rodas da frente caberem */
-    .menu-hero img { height: min(34vw, 135px); object-position: center 82%; }
+    .menu-hero img { height: min(34vw, 135px); object-position: center 22%; }
     .menu-hero .hero-text { padding: .75rem .95rem .85rem; }
     .menu-hero h1.game-title { font-size: clamp(1.65rem, 8vw, 2.1rem); }
     .menu-hero .tagline { font-size: .72rem; padding: .32rem .6rem; }
@@ -531,9 +536,8 @@
     #progress-labels { justify-content: center; }
     #progress-labels span:first-child, #progress-labels span:last-child { display: none; }
     .prompt-grid { grid-template-columns: 1fr; }
-    .cast-frame img { height: 112px; }
     .cast-card b { font-size: .95rem; }
-    .cast-details-btn { min-height: 40px; font-size: .78rem; }
+    .cast-details-btn { min-height: 36px; font-size: .78rem; }
     #cast-details { padding: .6rem; }
     #cast-details .panel { padding: .95rem .95rem 1rem; max-height: calc(100dvh - 1.2rem); }
     .details-layout { grid-template-columns: 1fr; gap: .8rem; }
@@ -557,7 +561,7 @@
     .panel h1 { font-size: clamp(1.4rem, 6cqh, 2rem); }
     /* menu inicial aproveitando a largura */
     #menu .panel { width: min(980px, 100%); padding: 0 0 .7rem; max-height: calc(100cqh - 1rem); }
-    .menu-hero img { height: min(18cqh, 84px); object-position: center 60%; }
+    .menu-hero img { height: min(24cqh, 104px); object-position: center 18%; }
     .menu-hero .hero-text { padding: .5rem 1rem .55rem; }
     .menu-hero h1.game-title { font-size: clamp(1.5rem, 8cqh, 2.1rem); margin: 0 0 .25rem; }
     .menu-hero .tagline { font-size: .68rem; padding: .25rem .55rem; }
@@ -569,10 +573,10 @@
     .cast-search { min-height: 32px; }
     .cast-scroll { max-height: 34cqh; margin-bottom: .55rem; padding-top: .45rem; }
     .cast-row { grid-template-columns: repeat(10, 1fr); gap: .45rem; }
-    .cast-frame img { height: 80px; }
+    .cast-frame { width: min(100%, 76px); margin: 0 auto; }
     .cast-card b { font-size: .82rem; }
     .cast-card span.desc { display: none; }
-    .cast-details-btn { min-height: 34px; font-size: .72rem; }
+    .cast-details-btn { min-height: 32px; font-size: .72rem; }
     #btn-start { min-height: 52px; font-size: 1.35rem; }
     .home-secondary { margin-top: .5rem; }
     .home-secondary .cover-btn { min-height: 46px; font-size: .9rem; }
