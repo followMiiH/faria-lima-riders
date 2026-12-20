@@ -17,3 +17,7 @@ Status: aberta em 2026-12-20, retorno da Michele (mesma mudança da V3-07, na V4
 
 - Cenários de layout/estrutura; suíte completa da V4 verde; site publicado e conferido. Performance não executado.
 - Validação visual da Michele.
+
+## Implementação (2026-12-20)
+
+Mesma mudança da V3-07 na V4, só CSS: título 1.45→1.8rem (celular 1.6, paisagem 1.35); grade min(470px,56dvh), celular 38dvh, paisagem 34cqh; retratos 134/112/80px; nomes/detalhes/filtros maiores; capa reduzida para compensar. Comboboxes, ordem alfabética e sem pré-seleção mantidos. Cenário bn; suíte verde; site publicado e conferido. Validação visual da Michele pendente.

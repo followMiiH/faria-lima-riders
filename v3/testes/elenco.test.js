@@ -81,4 +81,21 @@ const alfabetico = lista => lista.slice().sort((a, b) => a.localeCompare(b, 'pt-
   console.log('bm. largada/sala/convite exigem escolha: OK');
 }
 
+// bn. bloco de seleção com destaque (tamanhos de CSS maiores)
+{
+  const tem = (trecho, msg) => assert.ok(html.includes(trecho), msg);
+  tem('.choose-title { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.8rem;', 'título grande no desktop');
+  tem('.choose-title { font-size: 1.6rem; }', 'título grande no celular');
+  tem('.choose-title { font-size: 1.35rem; }', 'título maior na paisagem');
+  tem('max-height: min(470px, 56dvh)', 'área da grade maior no desktop');
+  tem('.cast-scroll { max-height: 38dvh; }', 'área da grade maior no celular (era 21dvh)');
+  tem('.cast-scroll { max-height: 34cqh;', 'área da grade maior na paisagem (era 26cqh)');
+  tem('.cast-frame img { display: block; width: 100%; height: 134px;', 'retratos maiores no desktop');
+  tem('.cast-frame img { height: 112px; }', 'retratos maiores no celular (era 86px)');
+  tem('.cast-frame img { height: 80px; }', 'retratos maiores na paisagem (era 62px)');
+  tem('.cast-card b { font-size: .95rem; }', 'nomes maiores no celular');
+  tem('.cast-details-btn { min-height: 40px;', 'toque confortável nos detalhes (celular)');
+  console.log('bn. bloco de seleção com destaque: OK');
+}
+
 console.log('elenco.test.js: todos os cenários OK');
