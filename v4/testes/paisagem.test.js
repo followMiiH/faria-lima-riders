@@ -53,12 +53,12 @@ const { screenModeFromStored, stagePresentation } = new Function(
   console.log('ab. apresentação do palco: girar × deitado × normal: OK');
 }
 
-// ac. seletor presente no HTML com retrato como padrão
+// ac. combobox de tela presente no HTML com retrato como padrão
 {
-  assert.ok(html.includes('data-screen="retrato" aria-pressed="true"'), 'retrato pré-selecionado');
-  assert.ok(html.includes('data-screen="paisagem" aria-pressed="false"'), 'paisagem não pré-selecionado');
-  assert.ok(html.includes('data-mode="setinhas" aria-pressed="true"'), 'setinhas continua o padrão de direção');
-  console.log('ac. seletor de tela com retrato como padrão: OK');
+  assert.ok(html.includes('<option value="retrato" selected>Retrato</option>'), 'retrato pré-selecionado');
+  assert.ok(html.includes('<option value="paisagem">Paisagem</option>'), 'paisagem não pré-selecionado');
+  assert.ok(html.includes('<option value="setinhas" selected>'), 'setinhas continua o padrão de direção');
+  console.log('ac. combobox de tela com retrato como padrão: OK');
 }
 
 // ad. palco girado no CSS e layout paisagem pelo palco, sem tela cheia
@@ -87,4 +87,51 @@ const { screenModeFromStored, stagePresentation } = new Function(
       'preferência local fora da rede: ' + envio);
   }
   console.log('af. tela/controle são locais, fora das mensagens da sala: OK');
+}
+
+// bn. comboboxes de direção e tela (V4-06): rotulados, padrões e
+// sem os botões antigos lado a lado
+{
+  assert.ok(html.includes('<label class="control-mode-label" for="control-mode-select">Direção:</label>'),
+    'rótulo Direção associado ao combobox');
+  assert.ok(html.includes('<label class="control-mode-label" for="screen-mode-select">Tela:</label>'),
+    'rótulo Tela associado ao combobox');
+  assert.ok(html.includes('<select class="control-mode-select" id="control-mode-select"'),
+    'combobox de direção presente');
+  assert.ok(html.includes('<select class="control-mode-select" id="screen-mode-select"'),
+    'combobox de tela presente');
+  assert.ok(html.includes('<option value="inclinar">Inclinar o celular</option>'),
+    'opção inclinar presente');
+  assert.ok(!html.includes('control-mode-btn'), 'botões antigos removidos');
+  assert.ok(!html.includes('data-mode=') && !html.includes('data-screen='),
+    'sem data-mode/data-screen dos botões antigos');
+  assert.ok(html.includes('.control-mode-select { min-height: 44px;'),
+    'combobox tocável no retrato');
+  assert.ok(html.includes('.control-mode-select { min-height: 38px;'),
+    'combobox compacto na paisagem');
+  console.log('bn. comboboxes rotulados com padrões, sem botões antigos: OK');
+}
+
+// bo. troca no combobox usa as mesmas escolhas e a UI sincroniza o
+// valor (escolha salva ao abrir e fallback do inclinar)
+{
+  assert.ok(html.includes('document.getElementById("control-mode-select")'),
+    'JS encontra o combobox de direção');
+  assert.ok(html.includes('document.getElementById("screen-mode-select")'),
+    'JS encontra o combobox de tela');
+  assert.ok(html.includes('sel.addEventListener("change", function () {\n      chooseControlMode(this.value);'),
+    'change da direção chama chooseControlMode');
+  assert.ok(html.includes('sel.addEventListener("change", function () {\n      chooseScreenMode(this.value);'),
+    'change da tela chama chooseScreenMode');
+  assert.ok(html.includes('if (sel) sel.value = controlMode;'),
+    'setControlModeUI sincroniza o combobox (fallback volta p/ setinhas)');
+  assert.ok(html.includes('if (sel) sel.value = screenMode;'),
+    'setScreenModeUI sincroniza o combobox');
+  assert.ok(html.includes('controlMode = "setinhas";\n    saveControlMode();\n    setControlModeUI();'),
+    'fallback força setinhas, salva e sincroniza');
+  assert.ok(html.includes('window.localStorage.setItem(CONTROL_KEY, controlMode)'),
+    'escolha de direção continua salva no aparelho');
+  assert.ok(html.includes('window.localStorage.setItem(SCREEN_KEY, screenMode)'),
+    'escolha de tela continua salva no aparelho');
+  console.log('bo. combobox troca, persiste e sincroniza no fallback: OK');
 }

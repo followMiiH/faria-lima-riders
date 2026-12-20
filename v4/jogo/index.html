@@ -167,12 +167,16 @@
     background: none; border: 0; cursor: pointer; color: #aebccf; font-weight: 800; font-size: .88rem;
     text-decoration: underline; text-underline-offset: 3px; }
   .help-link:hover { color: #fff; }
-  /* seletor de controle de direção: setinhas (padrão) × inclinar */
+  /* comboboxes de direção (setinhas padrão × inclinar) e tela (retrato padrão × paisagem) */
   .control-mode { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
   .control-mode-label { font-weight: 800; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #ffe9a8; }
-  .control-mode-btn { min-height: 44px; padding: .45rem 1rem; border-radius: 999px; border: 2px solid rgba(255,255,255,.35);
-    background: rgba(255,255,255,.08); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
-  .control-mode-btn[aria-pressed="true"] { background: #1d9e4b; border-color: #7ee2a3; }
+  .control-mode-select { min-height: 44px; padding: .45rem 2.2rem .45rem 1rem; border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.35); background-color: rgba(18,38,74,.85); color: #fff;
+    font: inherit; font-weight: 800; cursor: pointer; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23ffe9a8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .85rem center; }
+  .control-mode-select:focus-visible { outline: 3px solid #7ee2a3; outline-offset: 2px; }
+  .control-mode-select option { background: #12264a; color: #fff; font-weight: 700; }
   .tilt-warning { margin: .55rem auto 0; max-width: 30rem; padding: .55rem .8rem; border-radius: .7rem;
     background: rgba(226,59,46,.18); border: 1px solid rgba(255,150,140,.6); color: #ffd9d4; font-size: .88rem; text-align: center; }
   body.control-inclinar #t-left, body.control-inclinar #t-right { display: none; }
@@ -591,7 +595,7 @@
     .home-secondary .cover-btn { min-height: 46px; font-size: .9rem; }
     .cover-btn small { display: none; }
     .control-mode { margin-top: .55rem; gap: .4rem; }
-    .control-mode-btn { min-height: 38px; padding: .35rem .8rem; font-size: .85rem; }
+    .control-mode-select { min-height: 38px; padding: .35rem 2rem .35rem .8rem; font-size: .85rem; }
     .help-link { min-height: 34px; margin-top: .35rem; }
     /* HUD e botões de toque nos cantos, centro livre */
     #progress-wrap { top: .45rem; width: min(440px, 44cqw); padding: .32rem .7rem .42rem; }
@@ -730,15 +734,19 @@
               Jogar com seus amigos<small>sala online · 2 a 6 jogadores</small>
             </button>
           </div>
-          <div class="control-mode" role="group" aria-label="Controle de direção">
-            <span class="control-mode-label">Direção:</span>
-            <button type="button" class="control-mode-btn" data-mode="setinhas" aria-pressed="true">◀ ▶ Setinhas</button>
-            <button type="button" class="control-mode-btn" data-mode="inclinar" aria-pressed="false">Inclinar o celular</button>
+          <div class="control-mode">
+            <label class="control-mode-label" for="control-mode-select">Direção:</label>
+            <select class="control-mode-select" id="control-mode-select" aria-label="Controle de direção">
+              <option value="setinhas" selected>◀ ▶ Setinhas</option>
+              <option value="inclinar">Inclinar o celular</option>
+            </select>
           </div>
-          <div class="control-mode" role="group" aria-label="Tela">
-            <span class="control-mode-label">Tela:</span>
-            <button type="button" class="control-mode-btn" data-screen="retrato" aria-pressed="true">Retrato</button>
-            <button type="button" class="control-mode-btn" data-screen="paisagem" aria-pressed="false">Paisagem</button>
+          <div class="control-mode">
+            <label class="control-mode-label" for="screen-mode-select">Tela:</label>
+            <select class="control-mode-select" id="screen-mode-select" aria-label="Tela">
+              <option value="retrato" selected>Retrato</option>
+              <option value="paisagem">Paisagem</option>
+            </select>
           </div>
           <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <button type="button" class="help-link" id="btn-help">Como jogar</button>
@@ -2957,9 +2965,8 @@
     else el.classList.add("hidden");
   }
   function setControlModeUI() {
-    var btns = document.querySelectorAll(".control-mode-btn[data-mode]");
-    for (var i = 0; i < btns.length; i++)
-      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-mode") === controlMode ? "true" : "false");
+    var sel = document.getElementById("control-mode-select");
+    if (sel) sel.value = controlMode; // combobox reflete a escolha (e o fallback)
     document.body.classList.toggle("control-inclinar", controlMode === "inclinar");
   }
   function saveControlMode() {
@@ -3051,12 +3058,10 @@
     try { stored = window.localStorage.getItem(CONTROL_KEY); } catch (err) { stored = null; }
     controlMode = controlModeFromStored(stored); // sem escolha salva: setinhas
     setControlModeUI();
-    var btns = document.querySelectorAll(".control-mode-btn[data-mode]");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener("click", function () {
-        chooseControlMode(this.getAttribute("data-mode"));
-      });
-    }
+    var sel = document.getElementById("control-mode-select");
+    if (sel) sel.addEventListener("change", function () {
+      chooseControlMode(this.value); // change é gesto: vale p/ permissão do sensor
+    });
     if (controlMode === "inclinar") tiltEnable();
   })();
 
@@ -3083,9 +3088,8 @@
   var SCREEN_KEY = "faria-riders-tela";
   var screenMode = "retrato";
   function setScreenModeUI() {
-    var btns = document.querySelectorAll(".control-mode-btn[data-screen]");
-    for (var i = 0; i < btns.length; i++)
-      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-screen") === screenMode ? "true" : "false");
+    var sel = document.getElementById("screen-mode-select");
+    if (sel) sel.value = screenMode; // combobox reflete a escolha salva
     document.body.classList.toggle("screen-paisagem", screenMode === "paisagem");
   }
   function saveScreenMode() {
@@ -3125,12 +3129,10 @@
     try { stored = window.localStorage.getItem(SCREEN_KEY); } catch (err) { stored = null; }
     screenMode = screenModeFromStored(stored); // sem escolha salva: retrato
     setScreenModeUI();
-    var btns = document.querySelectorAll(".control-mode-btn[data-screen]");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener("click", function () {
-        chooseScreenMode(this.getAttribute("data-screen"));
-      });
-    }
+    var sel = document.getElementById("screen-mode-select");
+    if (sel) sel.addEventListener("change", function () {
+      chooseScreenMode(this.value);
+    });
     // escolha salva já nasce aplicada: paisagem em janela retrato
     // abre com o palco deitado, sem precisar de gesto nem tela cheia
     applyStagePresentation();

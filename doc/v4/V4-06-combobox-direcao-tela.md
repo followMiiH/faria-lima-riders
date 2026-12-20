@@ -1,6 +1,6 @@
 # V4-06 — Direção e tela como combobox (só V4, teste de formato)
 
-Status: aberta em 2026-12-20, pedido da Michele
+Status: concluída e publicada em 2026-12-20
 
 ## Pedido
 
@@ -18,3 +18,12 @@ Status: aberta em 2026-12-20, pedido da Michele
 - Cenários atualizados/novos: comboboxes com padrões corretos, troca persiste, fallback do inclinar, paisagem forçada.
 - Suíte completa da V4 verde; site publicado e conferido; V3 intacta. Performance não executado.
 - Validação visual da Michele: combobox × botões.
+
+## Implementação
+
+- Na tela inicial da V4, Direção e Tela viraram comboboxes (`select`) rotulados com `<label for>`, no estilo da tela (fundo azul translúcido, borda clara, seta dourada, altura tocável de 44px e 38px na paisagem, opções legíveis). Botões antigos e o CSS deles removidos.
+- Comportamento idêntico: padrões Setinhas/Retrato no HTML; troca no combobox chama as mesmas escolhas de antes (evento `change`, gesto válido para a permissão do sensor); escolha salva no aparelho; sem sensor/permissão negada o fallback volta para setinhas e o combobox reflete; paisagem continua forçando a apresentação deitada girando o palco, sem tela cheia nem trava; escolhas locais por jogador.
+- A sincronização de UI agora escreve o `value` do combobox, então escolha salva ao abrir e fallback aparecem certos.
+- Só a V4 mudou; V3 mantém os botões. Fácil de reverter se a Michele preferir os botões.
+- Testes: cenário ac atualizado e novos bn–bo em `v4/testes/paisagem.test.js` (comboboxes rotulados/padrões/sem botões antigos; troca, persistência e sincronização no fallback). Suíte completa da V4 verde, JS embutido conferido, servidor local 200/`/healthz` ok. Performance não executado.
+- Pendente: validação visual da Michele (combobox × botões) no celular.
