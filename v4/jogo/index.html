@@ -23,7 +23,8 @@
   #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #79c7e8; container-type: size; }
   /* paisagem forçado pelo jogo (V3-04): janela em retrato (inclusive
      com a rotação do aparelho travada), palco girado 90° ocupando a
-     tela toda, sem tela cheia. Em retrato nada disto se aplica. */
+     tela toda (em tela cheia quando o navegador permite, V4-09).
+     Em retrato nada disto se aplica. */
   body.stage-rotated #stage {
     position: fixed; left: 50%; top: 50%;
     width: 100dvh; height: 100dvw;
@@ -796,7 +797,7 @@
           <li><b>Caixas de item:</b> passe por uma caixa para guardar um item — <b>quem está na metade da frente recebe casca de banana</b> (solta atrás; quem passar por cima escorrega e rodopia) e <b>quem está na metade de trás recebe um capacete</b> para jogar no jogador da frente. Um item por vez; toque no botão <b>ITEM</b> (ou aperte <kbd>Q</kbd>) para usar. Dá para desviar da banana ou pular por cima — e de foguete ninguém é afetado.</li>
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas não somem: cada um pega a sua, com mais energia para quem está atrás.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
-          <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar. Sem tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
+          <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar — e o jogo entra em <b>tela cheia</b> (se o navegador não permitir, segue deitado do mesmo jeito). Voltar para Retrato sai da tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
         <div class="controls-grid">
@@ -3072,8 +3073,9 @@
   /* ===== modo paisagem opcional (padrão: retrato) =====
      Funções puras primeiro (testáveis fora do navegador):
      screenModeFromStored decide a escolha salva e stagePresentation
-     decide como o palco se apresenta. Sem tela cheia e sem trava do
-     sistema (V3-04): com Paisagem selecionado e a janela em retrato
+     decide como o palco se apresenta e fullscreenPlan decide a tela
+     cheia (V4-09). Sem trava de orientação do sistema: com Paisagem
+     selecionado e a janela em retrato
      (inclusive com a rotação do aparelho travada), o próprio jogo
      gira o palco 90° e se apresenta deitado — o jogador percebe e
      vira o celular. Já deitado de verdade: sem giro duplo. Retrato:
@@ -3087,6 +3089,20 @@
     if (caps.width > caps.height) return { action: "landscape", rotate: false, angle: 0 };
     if (!caps.touch) return { action: "normal", rotate: false, angle: 0 };
     return { action: "rotate", rotate: true, angle: 90 };
+  }
+  // Tela cheia do modo paisagem (V4-09): entra ao escolher Paisagem
+  // ou ao largar, sempre a partir de gesto e só em aparelho de
+  // toque (no computador, Paisagem só adapta o layout). Sem suporte
+  // ou com recusa, segue em paisagem forçada sem tela cheia. Voltar
+  // para Retrato sai só se foi o jogo que entrou; sair pelo gesto
+  // do sistema não muda o modo sozinho.
+  function fullscreenPlan(mode, caps, st) {
+    if (mode !== "paisagem") {
+      return { action: (st.active && st.enteredByGame) ? "exit" : "none" };
+    }
+    if (!caps.touch || !st.gesture || st.active) return { action: "none" };
+    if (!st.supported) return { action: "warn" };
+    return { action: "enter" };
   }
 
   var SCREEN_KEY = "faria-riders-tela";
@@ -3122,11 +3138,54 @@
     }
     return plan;
   }
+  var fullscreenByGame = false; // só saímos da tela cheia se entramos nela
+  var fullscreenWarned = false; // aviso de sem suporte: uma vez por sessão
+  function fullscreenSupported() {
+    var el = document.documentElement;
+    return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function fullscreenActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFullscreen(gesture, warn) {
+    var plan = fullscreenPlan(screenMode, screenCaps(), {
+      supported: fullscreenSupported(), active: fullscreenActive(),
+      enteredByGame: fullscreenByGame, gesture: !!gesture
+    });
+    if (plan.action === "warn") {
+      if (warn && !fullscreenWarned) {
+        fullscreenWarned = true;
+        toast("Este navegador não permite tela cheia — paisagem sem ela mesmo", "#ffe9a8");
+      }
+      return;
+    }
+    if (plan.action === "exit") {
+      fullscreenByGame = false;
+      var out = document.exitFullscreen || document.webkitExitFullscreen;
+      if (out) { try { var pr = out.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+      return;
+    }
+    if (plan.action !== "enter") return;
+    var el = document.documentElement;
+    fullscreenByGame = true;
+    try {
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      var promise = req.call(el);
+      if (promise && promise.catch) promise.catch(function () {
+        fullscreenByGame = false; // recusado (ex.: largada sem gesto): segue deitado
+        if (warn && !fullscreenWarned) {
+          fullscreenWarned = true;
+          toast("Não deu para entrar em tela cheia — paisagem sem ela mesmo", "#ffe9a8");
+        }
+      });
+    } catch (err) { fullscreenByGame = false; }
+  }
   function chooseScreenMode(m) {
     screenMode = screenModeFromStored(m);
     saveScreenMode();
     setScreenModeUI();
     applyStagePresentation();
+    syncFullscreen(true, true); // change do combobox é gesto do jogador
   }
   (function initScreenMode() {
     var stored = null;
@@ -3138,8 +3197,16 @@
       chooseScreenMode(this.value);
     });
     // escolha salva já nasce aplicada: paisagem em janela retrato
-    // abre com o palco deitado, sem precisar de gesto nem tela cheia
+    // abre com o palco deitado (tela cheia só com gesto: na escolha
+    // ou na largada, nunca sozinha ao abrir)
     applyStagePresentation();
+    function onFullscreenChange() {
+      if (!fullscreenActive()) fullscreenByGame = false; // saiu pelo sistema: modo não muda
+      applyStagePresentation();
+      if (typeof resize === "function") resize();
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
     function onRotate() {
       applyStagePresentation();
       if (typeof resize === "function") resize();
@@ -7535,7 +7602,8 @@
     beginCountdown();
   }
   function beginCountdown() {
-    applyStagePresentation(); // paisagem selecionado: palco deitado, sem tela cheia
+    applyStagePresentation(); // paisagem selecionado: palco deitado
+    syncFullscreen(true, false); // e em tela cheia, se o navegador deixar
     jumpLatch.clear();
     clearTouchButtons();
     // neutro só depois que a tela estiver deitada e assentada
