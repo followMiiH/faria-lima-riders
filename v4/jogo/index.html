@@ -264,7 +264,7 @@
     padding: .26rem .5rem; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap;
   }
   .cast-card.sel-p1 .pick-badge { display: block; background: #2fbf5a; color: #04150a; }
-  /* elenco de 20: filtro + grade rolável, Manu e Rubens à frente */
+  /* elenco de 20: filtro + grade rolável em ordem alfabética */
   .cast-tools { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-bottom: .55rem; }
   .cast-filter-btn {
     min-height: 38px; padding: .35rem .8rem; border-radius: 999px; cursor: pointer;
@@ -282,15 +282,8 @@
     padding: .72rem .25rem .35rem .05rem; margin-bottom: .85rem; scrollbar-width: thin;
   }
   .cast-scroll .cast-row { margin-bottom: 0; }
-  /* Manu: mesmo tamanho de card dos outros — destaque só visual e
-     silencioso (primeira posição, borda e brilho rosa, pré-selecionada) */
-  .cast-card.featured {
-    border-color: #f24d8f; background: linear-gradient(180deg,#3a1730,#182233);
-    box-shadow: 0 0 0 2px rgba(242,77,143,.4), 0 6px 18px rgba(242,77,143,.3);
-  }
-  .cast-card.featured.sel-p1 {
-    box-shadow: 0 0 0 3px rgba(47,191,90,.55), 0 6px 18px rgba(242,77,143,.4);
-  }
+  /* grade em ordem alfabética, sem destaque nem pré-seleção:
+     o destaque da Manu e do Rubens fica na arte da capa */
   /* card selecionado: o selo “Você” substitui o da modalidade (sem sobrepor) */
   .cast-card.sel-p1 .vehicle-badge { display: none; }
   .cast-card.hide { display: none; }
@@ -515,7 +508,8 @@
   }
   .lobby-error.show { display: block; }
   .lobby-error .ghost-btn { margin-top: .6rem; }
-  .start-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .start-btn:disabled, .cover-btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.45); }
+  #btn-start:disabled:active, .cover-btn:disabled:active { transform: none; }
   @media (max-width: 640px) {
     .cast-gallery { grid-template-columns: 1fr; }
     #menu { padding: .6rem; background-color: #10141b; }
@@ -714,7 +708,7 @@
         </div>
         <div class="home-body">
           <h2 class="choose-title">Escolha seu jogador</h2>
-          <p id="select-hint">Você corre com <b>Manu, 8</b> — toque num retrato para trocar ou em <b>Detalhes</b> para ver a ficha. Ao largar, <b>5 rivais são sorteados</b> entre os outros 19.</p>
+          <p id="select-hint"><b>Escolha seu jogador para começar</b> — toque num retrato (ou em <b>Detalhes</b> para ver a ficha). Ao largar, <b>5 rivais são sorteados</b> entre os outros 19.</p>
           <div class="cast-tools" role="group" aria-label="Filtrar elenco por modalidade">
             <button type="button" class="cast-filter-btn" data-filter="todos" aria-pressed="true">Todos · 20</button>
             <button type="button" class="cast-filter-btn" data-filter="patinete" aria-pressed="false">Patinete · 13</button>
@@ -723,15 +717,15 @@
             <span class="cast-count" id="cast-count"></span>
           </div>
           <div class="cast-scroll" id="cast-scroll">
-            <div class="cast-row" id="cast-row" role="group" aria-label="Escolha de corredor entre os 20 do elenco, Manu e Rubens à frente"></div>
+            <div class="cast-row" id="cast-row" role="group" aria-label="Escolha de corredor entre os 20 do elenco, em ordem alfabética"></div>
           </div>
-          <button class="start-btn" id="btn-start">JOGAR<small>você + 5 rivais sorteados · grid de 6 · 1.000 m</small></button>
+          <button class="start-btn" id="btn-start" disabled aria-describedby="select-hint" title="Escolha seu jogador para começar">JOGAR<small>você + 5 rivais sorteados · grid de 6 · 1.000 m</small></button>
           <div class="home-secondary">
             <button type="button" class="cover-btn ranking" id="btn-mode-ranking">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg>
               Ranking<small>seus melhores tempos</small>
             </button>
-            <button type="button" class="cover-btn amigos" id="btn-mode-amigos">
+            <button type="button" class="cover-btn amigos" id="btn-mode-amigos" disabled aria-describedby="select-hint" title="Escolha seu jogador para começar">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5h-13z"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.8 15.2c2.6.3 4.3 1.8 4.7 4.8h-4.2c-.2-2-.6-3.6-1.6-4.9.4.1.7.1 1.1.1z"/></svg>
               Jogar com seus amigos<small>sala online · 2 a 6 jogadores</small>
             </button>
@@ -780,6 +774,7 @@
         <p class="game-kicker">FARIA RIDERS CONDADO</p>
         <h1>Como jogar</h1>
         <ul class="help-list">
+          <li><b>Escolha seu jogador</b> na grade em <b>ordem alfabética</b> (ninguém vem selecionado): toque num retrato para habilitar o <b>JOGAR</b> e o <b>Jogar com seus amigos</b>.</li>
           <li><b>1.000 m</b> ponto a ponto pela ciclofaixa de <b>3,2 m</b> do canteiro central da Faria Lima, grid de <b>6 corredores</b>: você e <b>5 rivais sorteados</b> entre os outros 19 do elenco, a cada corrida.</li>
           <li><b>Patinete e patins disputam igual</b>: mesma física, velocidade, turbo, pulo e colisão — só muda o visual e o balanço da patinação.</li>
           <li>Desvie de <b>ciclistas em sentido contrário, pedestres, e-bikes, carros, ônibus e postes</b>. Colisão justa: só bate se encostar de verdade — passar raspando enche a carga do turbo.</li>
@@ -793,7 +788,7 @@
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
         <div class="controls-grid">
-          <div><span class="dot" id="p1-dot" style="background:#f24d8f"></span><b id="p1-label">Você · Manu, 8</b></div>
+          <div><span class="dot" id="p1-dot" style="background:#93a3b8"></span><b id="p1-label">Você · escolha um jogador</b></div>
           <div><kbd>W</kbd> ou <kbd>↑</kbd> acelerar</div>
           <div><kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd> virar</div>
           <div><kbd>S</kbd> ou <kbd>↓</kbd> freio/drift</div>
@@ -2513,11 +2508,11 @@
       style: "Serenidade nos patins: passadas medidas e turbo guardado para a reta final.",
       stats: [["Equilíbrio", 4], ["Turbo", 4], ["Drift", 3]] }
   ];
-  // Elenco de 20: Manu, 8 abre a seleção — primeira da grade, com
-  // destaque visual silencioso (borda/brilho rosa) e pré-selecionada,
-  // sem selo nem texto — e Rubens, 40 vem logo em seguida, em segundo.
-  // Patins e patinete disputam igual (mesma física/colisão); só muda
-  // o visual.
+  // Elenco de 20: a ordem interna do CAST é estável (índice é a
+  // identidade no multiplayer); a grade exibe em ordem alfabética
+  // e ninguém vem pré-selecionado — o jogador tem que escolher.
+  // Manu e Rubens seguem em destaque na arte da capa. Patins e
+  // patinete disputam igual (mesma física/colisão); só muda o visual.
   (function () {
     var mi = CAST.findIndex(function (c) { return c.id === "manu"; });
     if (mi > 0) CAST.unshift(CAST.splice(mi, 1)[0]);
@@ -2534,7 +2529,17 @@
       }
     });
   })();
-  var picks = [0, 1];   // índices no CAST: [jogador 1, jogador 2] — nunca iguais (padrão: Manu, depois Rubens)
+  var picks = [null, 1]; // índices no CAST: [jogador 1, jogador 2] — jogador 1 começa SEM escolha
+  var pendingInvite = null; // código de convite aguardando a escolha do jogador
+  // ordem de exibição alfabética (pt-BR) sem mexer nos índices do CAST
+  function castOrder(filter) {
+    return CAST.map(function (_, i) { return i; })
+      .filter(function (i) { return !filter || filter === "todos" || CAST[i].vehicle === filter; })
+      .sort(function (a, b) { return CAST[a].name.localeCompare(CAST[b].name, "pt-BR"); });
+  }
+  function canStart(pick) {
+    return typeof pick === "number" && pick >= 0 && pick < CAST.length && Math.floor(pick) === pick;
+  }
   var pickTurn = 0;     // quem está escolhendo agora (0 ou 1)
   var mode = 1;         // humanos na pista: 1 ou 2
   var gameMode = "amigos"; // modos da capa: "duelo" (Jogar 1x1) | "amigos" (grid de 6)
@@ -2580,10 +2585,14 @@
       { x:  0.65, dist: -2,   skill: 0.98 },
       { x: -0.65, dist: -5.5, skill: 0.99 },
       { x:  0.65, dist: -5.5, skill: 1.0 },
-      { x:  0.65, dist: -9,   skill: 1.01 }
+      { x:  0.65, dist: -9,   skill: 1.01 },
+      { x: -0.65, dist: -9,   skill: 1.02 }
     ];
-    var humanIdx = mode === 2 ? [picks[0], picks[1]] : [picks[0]];
-    if (mode === 2) {
+    var humanIdx = !canStart(picks[0]) ? []
+      : mode === 2 ? [picks[0], picks[1]] : [picks[0]];
+    if (!canStart(picks[0])) {
+      // sem escolha ainda: preview do menu só com rivais sorteados
+    } else if (mode === 2) {
       racers.push(newRacer(CAST[picks[0]], true, 0, -0.65, -9));
       racers.push(newRacer(CAST[picks[1]], true, 1, 0.65, -9));
     } else {
@@ -7514,6 +7523,7 @@
       else toast("Aguardando o anfitrião largar…", "#ffe9a8");
       return;
     }
+    if (!canStart(picks[0])) { toast("Escolha seu jogador para começar", "#ffe9a8"); return; }
     ensureAudio();
     makeRacers();
     beginCountdown();
@@ -7973,18 +7983,18 @@
     if (!soundOn) engine(false, 0);
   });
   var hintEl = document.getElementById("select-hint");
-  // Cards dos 20 gerados do CAST (Manu primeira, Rubens segundo);
+  // Cards dos 20 em ordem alfabética (data-cast = índice no CAST);
   // retratos com loading lazy — só os 6 da corrida carregam sprite.
   (function buildCastCards() {
     var row = document.getElementById("cast-row");
-    row.innerHTML = CAST.map(function (cast, i) {
-      var featured = cast.id === "manu";
-      return "<div class='cast-card" + (featured ? " featured" : "") + "' data-cast='" + i + "'>" +
+    row.innerHTML = castOrder("todos").map(function (i) {
+      var cast = CAST[i];
+      return "<div class='cast-card' data-cast='" + i + "'>" +
         "<button type='button' class='cast-pick' aria-pressed='false' aria-label='Correr com " +
           cast.name + ", " + cast.age + " (" + cast.vehicle + ")'>" +
           "<span class='cast-frame' style='display:block'>" +
             "<img src='" + cast.front + "' alt='" + cast.name + ", " + cast.age + " anos: " + cast.look + "'" +
-              (featured ? "" : " loading='lazy'") + " />" +
+              " loading='lazy' />" +
             "<span class='vehicle-badge" + (cast.vehicle === "patins" ? " patins" : "") + "'>" + cast.vehicle + "</span>" +
             "<span class='pick-badge'></span></span>" +
           "<b>" + cast.name + ", " + cast.age + "</b><span class='desc'>" + cast.desc + "</span>" +
@@ -8029,10 +8039,22 @@
       card.querySelector(".cast-pick").setAttribute("aria-pressed", isYou);
       card.querySelector(".pick-badge").textContent = isYou ? "Você" : "";
     });
-    hintEl.innerHTML = "Você corre com <b>" + CAST[picks[0]].name + ", " + CAST[picks[0]].age +
-      "</b> (" + CAST[picks[0]].vehicle + ") — toque num retrato para trocar ou em <b>Detalhes</b> para ver a ficha. Ao largar, <b>5 rivais são sorteados</b> entre os outros 19.";
-    document.getElementById("p1-label").textContent = "Você · " + CAST[picks[0]].name + ", " + CAST[picks[0]].age;
-    document.getElementById("p1-dot").style.background = CAST[picks[0]].main;
+    var ready = canStart(picks[0]);
+    if (ready) {
+      hintEl.innerHTML = "Você corre com <b>" + CAST[picks[0]].name + ", " + CAST[picks[0]].age +
+        "</b> (" + CAST[picks[0]].vehicle + ") — toque num retrato para trocar ou em <b>Detalhes</b> para ver a ficha. Ao largar, <b>5 rivais são sorteados</b> entre os outros 19.";
+      document.getElementById("p1-label").textContent = "Você · " + CAST[picks[0]].name + ", " + CAST[picks[0]].age;
+      document.getElementById("p1-dot").style.background = CAST[picks[0]].main;
+    } else {
+      hintEl.innerHTML = "<b>Escolha seu jogador para começar</b> — toque num retrato (ou em <b>Detalhes</b> para ver a ficha). Ao largar, <b>5 rivais são sorteados</b> entre os outros 19.";
+      document.getElementById("p1-label").textContent = "Você · escolha um jogador";
+      document.getElementById("p1-dot").style.background = "#93a3b8";
+    }
+    ["btn-start", "btn-mode-amigos"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      btn.disabled = !ready;
+      btn.title = ready ? "" : "Escolha seu jogador para começar";
+    });
   }
   function previewGrid() {
     makeRacers();
@@ -8044,6 +8066,12 @@
     refreshSelection();
     previewGrid();
     beep(660, 0.09, "square", 0.05);
+    if (pendingInvite) { // convite aguardando a escolha: entra agora
+      var code = pendingInvite;
+      pendingInvite = null;
+      openLobby();
+      joinRoom(code);
+    }
   }
   castCards.forEach(function (card) {
     card.querySelector(".cast-pick").addEventListener("click", function () {
@@ -8191,12 +8219,13 @@
     mp.players.forEach(function (pl) { if (pl.id !== mp.myId) taken[pl.castIdx] = true; });
     var me = myPlayer();
     var sel = lobbyEl("lobby-cast-select");
-    sel.innerHTML = CAST.map(function (cast, i) {
+    sel.innerHTML = castOrder("todos").map(function (i) {
+      var cast = CAST[i];
       return "<option value='" + i + "'" + (taken[i] ? " disabled" : "") + ">" +
         cast.name + ", " + cast.age + " · " + cast.vehicle +
         (taken[i] ? " (já na sala)" : "") + "</option>";
     }).join("");
-    sel.value = String(me ? me.castIdx : picks[0]);
+    sel.value = String(me ? me.castIdx : (canStart(picks[0]) ? picks[0] : castOrder("todos")[0]));
     var sizeSel = lobbyEl("lobby-size-select");
     sizeSel.value = String(mp.roomSize);
     sizeSel.disabled = !mp.isHost;
@@ -8321,6 +8350,7 @@
   }
   function createRoom() {
     if (mp.active || mp.connecting) return;
+    if (!canStart(picks[0])) { lobbyStatus("Escolha seu jogador antes de criar a sala."); return; }
     lobbyClearError();
     setConnecting(true);
     lobbyStatus("Criando sua sala…");
@@ -8334,6 +8364,7 @@
   function joinRoom(rawCode) {
     var code = String(rawCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (mp.active || mp.connecting) return;
+    if (!canStart(picks[0])) { lobbyStatus("Escolha seu jogador antes de entrar na sala."); return; }
     if (code.length !== 6) {
       lobbyError("Digite o código de 6 letras/números que o anfitrião te mandou.",
         function () { lobbyEl("lobby-code-input").focus(); });
@@ -8835,8 +8866,15 @@
     } catch (err) { code = null; }
     if (code && /^[A-Za-z0-9]{6}$/.test(code)) {
       lobbyEl("lobby-code-input").value = code.toUpperCase();
-      openLobby();
-      joinRoom(code);
+      if (canStart(picks[0])) {
+        openLobby();
+        joinRoom(code);
+      } else {
+        // sem jogador escolhido, o convite espera a escolha
+        pendingInvite = code.toUpperCase();
+        hintEl.innerHTML = "<b>Escolha seu jogador para entrar na sala " + pendingInvite +
+          "</b> — toque num retrato e você entra direto.";
+      }
     }
   })();
 

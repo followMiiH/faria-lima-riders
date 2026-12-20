@@ -1,6 +1,6 @@
 # V4-05 — Elenco em ordem alfabética, sem jogador pré-selecionado (V4)
 
-Status: aberta em 2026-12-20, pedido da Michele (mesma mudança da V3-06, aplicada na V4)
+Status: concluída e publicada em 2026-12-20 (mesma mudança da V3-06)
 
 ## Pedido
 
@@ -17,3 +17,9 @@ Status: aberta em 2026-12-20, pedido da Michele (mesma mudança da V3-06, aplica
 
 - Cenários novos: ordem alfabética nos filtros; sem seleção inicial; botões desabilitados/habilitados.
 - Suíte completa da V4 verde; site publicado e conferido. Performance não executado.
+
+## Implementação (2026-12-20)
+
+- Grade e seletor do lobby em ordem alfabética pt-BR (`castOrder`), sem reordenar o CAST interno; filtros alfabéticos. Sem card em destaque; Manu/Rubens em destaque só na capa.
+- Ninguém pré-selecionado: JOGAR e "Jogar com seus amigos" desabilitados até escolher; Enter, sala e convite `?sala=` exigem a escolha (convite espera e entra após escolher). Revanche/itens/especial intactos.
+- Mesma mudança da V3-06. Cenários bk–bm em `testes/elenco.test.js`; suíte completa verde; site publicado e conferido. Performance não executado.
