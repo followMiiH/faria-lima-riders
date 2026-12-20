@@ -90,12 +90,26 @@ const alfabetico = lista => lista.slice().sort((a, b) => a.localeCompare(b, 'pt-
   tem('max-height: min(470px, 56dvh)', 'área da grade maior no desktop');
   tem('.cast-scroll { max-height: 38dvh; }', 'área da grade maior no celular (era 21dvh)');
   tem('.cast-scroll { max-height: 34cqh;', 'área da grade maior na paisagem (era 26cqh)');
-  tem('.cast-frame img { display: block; width: 100%; height: 134px;', 'retratos maiores no desktop');
-  tem('.cast-frame img { height: 112px; }', 'retratos maiores no celular (era 86px)');
-  tem('.cast-frame img { height: 80px; }', 'retratos maiores na paisagem (era 62px)');
+  tem('aspect-ratio: 1 / 1', 'foto quadrada');
   tem('.cast-card b { font-size: .95rem; }', 'nomes maiores no celular');
-  tem('.cast-details-btn { min-height: 40px;', 'toque confortável nos detalhes (celular)');
+  tem('.cast-details-btn { min-height: 36px;', 'detalhes mais baixos (celular)');
   console.log('bn. bloco de seleção com destaque: OK');
+}
+
+// bo. banner sem cortar rostos e cards alinhados (V3-08/V4-08)
+{
+  const tem = (trecho, msg) => assert.ok(html.includes(trecho), msg);
+  tem('object-position: center 28%', 'capa desktop mira a faixa dos rostos');
+  tem('object-position: center 22%', 'capa celular mostra os rostos (era 82%)');
+  tem('height: min(24cqh, 104px); object-position: center 18%', 'capa paisagem mostra os rostos');
+  assert.ok(!html.includes('object-position: center 82%'), 'sem recorte de baixo no celular');
+  assert.ok(!html.includes('object-position: center 60%'), 'sem recorte de baixo na paisagem');
+  tem('.cast-frame img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto;', 'foto quadrada');
+  tem('justify-content: flex-start;', 'foto colada ao topo do card');
+  tem('min-height: 2.24em', 'nome com altura consistente (2 linhas)');
+  tem('.cast-frame { width: min(100%, 76px);', 'foto menor na paisagem, card mais baixo');
+  assert.ok(!html.includes('height: 134px'), 'sem altura fixa antiga da foto');
+  console.log('bo. banner com rostos e cards quadrados alinhados: OK');
 }
 
 console.log('elenco.test.js: todos os cenários OK');
