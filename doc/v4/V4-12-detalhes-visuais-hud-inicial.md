@@ -1,6 +1,6 @@
 # V4-12 — Detalhes visuais do HUD e da tela inicial
 
-Status: aberta em 2026-12-22, aprovação da Michele após conferência visual
+Status: concluída em 2026-12-22 (publicada; validação no celular pendente)
 
 ## Itens observados no site publicado
 
@@ -25,3 +25,13 @@ Status: aberta em 2026-12-22, aprovação da Michele após conferência visual
 - Roteiro de `doc/testes-regressivos.md` executado por completo.
 - Site publicado conferido visualmente: tela inicial, contagem e corrida.
 - Validação no celular da Michele.
+
+## Correções aplicadas
+
+1. Depuração só explícita (tecla F ou `?debug=1`); removida a exibição automática na contagem e nos primeiros segundos.
+2. ITEM/especial acima do velocímetro/barra de TURBO (bottom 208 px no celular, subindo em telas maiores), sem cobrir o HUD.
+3. Nomes dos rivais escondidos durante a contagem (o grid sorteado já identifica todos).
+4. Causa da faixa vazia: faltava a regra de ocultação do aviso de inclinação; `.tilt-warning.hidden` agora some de verdade.
+5. Seletores Direção/Tela lado a lado numa linha, logo após o JOGAR e antes de Ranking/Amigos.
+
+Cenário regressivo `bs` em `v4/testes/toque.test.js`; roteiro de `doc/testes-regressivos.md` executado por completo e verde.
