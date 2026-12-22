@@ -97,10 +97,15 @@
   .touch-btn.jump.held { background: rgba(255,211,77,.98); }
   /* botão de item (V4-03): levantado no meio, sem apertar os
      clusters de direção/ação no retrato nem na paisagem */
-  /* item/especial fora da linha principal, acima das ações:
-     direção (esquerda) e FREIO/TURBO/PULO (direita) cabem em
-     360px com as setinhas visíveis, sem sobreposição (V4-10) */
-  #touch .cluster.item-cluster { position: absolute; right: .8rem; bottom: calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  /* item/especial fora da linha principal e acima do
+     velocímetro/barra de TURBO (topo do círculo fica a ~194px
+     do fundo no celular): sem cobrir HUD nem roubar o PULO
+     (V4-10, V4-12) */
+  #touch .cluster.item-cluster { position: absolute; right: .8rem; bottom: calc(208px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  /* velocímetro cresce com min(largura,altura): item sobe junto (V4-12) */
+  @media (min-width: 520px) and (min-height: 520px) { #touch .cluster.item-cluster { bottom: calc(222px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); } }
+  @media (min-width: 640px) and (min-height: 640px) { #touch .cluster.item-cluster { bottom: calc(250px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); } }
+  @media (min-width: 760px) and (min-height: 760px) { #touch .cluster.item-cluster { bottom: calc(280px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); } }
   .touch-btn.item { font-size: .62rem; letter-spacing: .04em; }
   .touch-btn.item.has-item { background: rgba(55,200,217,.92); color: #06222b;
     border-color: #bdf3ff; font-size: 1.5rem; }
@@ -178,7 +183,9 @@
     text-decoration: underline; text-underline-offset: 3px; }
   .help-link:hover { color: #fff; }
   /* comboboxes de direção (setinhas padrão × inclinar) e tela (retrato padrão × paisagem) */
-  .control-mode { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+  .control-modes { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
+  .control-mode { display: flex; align-items: center; justify-content: center; gap: .45rem; flex: 1 1 150px; min-width: 0; }
+  .control-mode .control-mode-select { flex: 1; min-width: 0; }
   .control-mode-label { font-weight: 800; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #ffe9a8; }
   .control-mode-select { min-height: 44px; padding: .45rem 2.2rem .45rem 1rem; border-radius: 999px;
     border: 2px solid rgba(255,255,255,.35); background-color: rgba(18,38,74,.85); color: #fff;
@@ -187,6 +194,7 @@
     background-repeat: no-repeat; background-position: right .85rem center; }
   .control-mode-select:focus-visible { outline: 3px solid #7ee2a3; outline-offset: 2px; }
   .control-mode-select option { background: #12264a; color: #fff; font-weight: 700; }
+  .tilt-warning.hidden { display: none; }
   .tilt-warning { margin: .55rem auto 0; max-width: 30rem; padding: .55rem .8rem; border-radius: .7rem;
     background: rgba(226,59,46,.18); border: 1px solid rgba(255,150,140,.6); color: #ffd9d4; font-size: .88rem; text-align: center; }
   body.control-inclinar #t-left, body.control-inclinar #t-right { display: none; }
@@ -606,7 +614,8 @@
     .home-secondary { margin-top: .5rem; }
     .home-secondary .cover-btn { min-height: 46px; font-size: .9rem; }
     .cover-btn small { display: none; }
-    .control-mode { margin-top: .55rem; gap: .4rem; }
+    .control-modes { margin-top: .5rem; gap: .45rem; }
+    .control-mode { gap: .4rem; }
     .control-mode-select { min-height: 38px; padding: .35rem 2rem .35rem .8rem; font-size: .85rem; }
     .help-link { min-height: 34px; margin-top: .35rem; }
     /* HUD e botões de toque nos cantos, centro livre */
@@ -619,7 +628,7 @@
     .touch-btn { width: 58px; height: 58px; font-size: 1.25rem; }
     .touch-btn.small { width: 52px; height: 52px; font-size: .54rem; }
     .touch-btn.jump { width: 64px; height: 64px; font-size: .68rem; }
-    #touch .cluster.item-cluster { right: max(.6rem, env(safe-area-inset-right, 0px)); bottom: calc(82px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #touch .cluster.item-cluster { right: max(.6rem, env(safe-area-inset-right, 0px)); bottom: calc(208px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     /* contagem e grid de largada */
     #countdown { gap: .45rem; }
     #lights { padding: .42rem .6rem; gap: .45rem; }
@@ -736,6 +745,23 @@
             <div class="cast-row" id="cast-row" role="group" aria-label="Escolha de corredor entre os 20 do elenco, em ordem alfabética"></div>
           </div>
           <button class="start-btn" id="btn-start" disabled aria-describedby="select-hint" title="Escolha seu jogador para começar">JOGAR<small>você + 5 rivais sorteados · grid de 6 · 1.000 m</small></button>
+          <div class="control-modes">
+            <div class="control-mode">
+            <label class="control-mode-label" for="control-mode-select">Direção:</label>
+            <select class="control-mode-select" id="control-mode-select" aria-label="Controle de direção">
+              <option value="setinhas" selected>◀ ▶ Setinhas</option>
+              <option value="inclinar">Inclinar o celular</option>
+            </select>
+          </div>
+            <div class="control-mode">
+            <label class="control-mode-label" for="screen-mode-select">Tela:</label>
+            <select class="control-mode-select" id="screen-mode-select" aria-label="Tela">
+              <option value="retrato" selected>Retrato</option>
+              <option value="paisagem">Paisagem</option>
+            </select>
+          </div>
+          </div>
+          <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <div class="home-secondary">
             <button type="button" class="cover-btn ranking" id="btn-mode-ranking">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14v2h3v4a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 17.92V20h4v2H7v-2h4v-2.08A6 6 0 0 1 7.42 14H7a5 5 0 0 1-5-5V5h3V3zm0 4H4v2a3 3 0 0 0 3 3V7zm14 0v5a3 3 0 0 0 3-3V7h-3z"/></svg>
@@ -746,21 +772,6 @@
               Jogar com seus amigos<small>sala online · 2 a 6 jogadores</small>
             </button>
           </div>
-          <div class="control-mode">
-            <label class="control-mode-label" for="control-mode-select">Direção:</label>
-            <select class="control-mode-select" id="control-mode-select" aria-label="Controle de direção">
-              <option value="setinhas" selected>◀ ▶ Setinhas</option>
-              <option value="inclinar">Inclinar o celular</option>
-            </select>
-          </div>
-          <div class="control-mode">
-            <label class="control-mode-label" for="screen-mode-select">Tela:</label>
-            <select class="control-mode-select" id="screen-mode-select" aria-label="Tela">
-              <option value="retrato" selected>Retrato</option>
-              <option value="paisagem">Paisagem</option>
-            </select>
-          </div>
-          <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <button type="button" class="help-link" id="btn-help">Como jogar</button>
         </div>
       </div>
@@ -7252,7 +7263,7 @@
         var r = it.racer;
         var h = 1.78 * u;
         drawRider(p.x, p.y, h, r, r === me);
-        if (r !== me && it.dz > 2 && it.dz < 85 && state !== "menu") {
+        if (r !== me && it.dz > 2 && it.dz < 85 && state !== "menu" && state !== "countdown") {
           var fs = clamp(h * 0.11, 10, 15);
           ctx.font = "800 " + fs + "px Archivo, sans-serif";
           var label = r.color.name + (r.remote ? " · amigo" : "") +
@@ -7453,7 +7464,9 @@
     }
   }
 
-  var renderTick = 0, fpsOn = false, fpsAvg = 60;
+  var renderTick = 0, fpsAvg = 60;
+  // depuração só explícita: tecla F ou ?debug=1 (V4-12)
+  var fpsOn = /[?&]debug=1(?:&|$)/.test(window.location.search);
   var perfAvg = { sky: 0, road: 0, rest: 0 }, perfMark = 0;
   function render() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -7477,7 +7490,7 @@
       if (racers[0]) distEl.textContent = clamp(Math.round(racers[0].dist), 0, TRACK) + " m · " + fmtTime(raceTime);
     }
     if (perfMark) perfAvg.rest += (performance.now() - perfMark - perfAvg.rest) * 0.08;
-    if (fpsOn || state === "countdown" || (state === "racing" && raceTime < 6)) {
+    if (fpsOn) {
       ctx.fillStyle = "rgba(13,18,27,.8)";
       ctx.beginPath(); ctx.roundRect(W / 2 - 128, H - 140, 256, 34, 8); ctx.fill();
       ctx.fillStyle = fpsAvg >= 50 ? "#7ed957" : fpsAvg >= 30 ? "#ffc627" : "#ff5a47";

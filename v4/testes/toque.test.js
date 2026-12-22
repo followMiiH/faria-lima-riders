@@ -136,3 +136,35 @@ const { createTouchTracker, createJumpLatch } = new Function(
   assert.ok(linha <= 360, 'linha principal cabe em 360px: ' + linha.toFixed(1));
   console.log('br. PULO alcançável com setinhas em 360px: OK');
 }
+
+// bs. V4-12: detalhes visuais do HUD e da tela inicial
+{
+  // 1) depuração só explícita (tecla F ou ?debug=1), nunca automática
+  assert.ok(html.includes('if (fpsOn) {'), 'caixa de FPS só com fpsOn');
+  assert.ok(!html.includes('fpsOn || state === "countdown"'),
+    'sem depuração automática na contagem');
+  assert.ok(!html.includes('raceTime < 6'), 'sem depuração nos primeiros segundos');
+  assert.ok(html.includes('debug=1'), 'parâmetro explícito de depuração');
+  // 2) item/especial acima do velocímetro: topo do círculo a
+  // pad+30u+2*62u+86 do fundo; u=.62 no celular → ~194px < 208px
+  const u = 0.62, pad = 14 * u + 4;
+  const topoVelocimetro = pad + 30 * u + 2 * 62 * u + 86;
+  const m = html.match(/\.item-cluster \{ position: absolute; right: \.8rem; bottom: calc\((\d+)px/);
+  assert.ok(m, 'bottom do item-cluster legível');
+  assert.ok(Number(m[1]) > topoVelocimetro,
+    'item acima do velocímetro: ' + m[1] + ' > ' + topoVelocimetro.toFixed(1));
+  assert.ok(html.includes('bottom: calc(208px'), 'paisagem também acima do velocímetro');
+  // 3) nomes de rivais fora da contagem
+  assert.ok(html.includes('state !== "menu" && state !== "countdown"'),
+    'labels escondidos durante a contagem');
+  // 4) faixa vazia: aviso escondido some de verdade
+  assert.ok(html.includes('.tilt-warning.hidden { display: none; }'),
+    'tilt-warning hidden não ocupa faixa');
+  // 5) seletores numa linha, logo após o JOGAR e antes de Ranking/Amigos
+  const iJogar = html.indexOf('id="btn-start"');
+  const iSel = html.indexOf('class="control-modes"');
+  const iSec = html.indexOf('class="home-secondary"');
+  assert.ok(iJogar < iSel && iSel < iSec, 'seletores entre JOGAR e Ranking/Amigos');
+  assert.ok(html.includes('.control-modes { display: flex;'), 'seletores lado a lado');
+  console.log('bs. detalhes visuais HUD/inicial sem sobreposição: OK');
+}
