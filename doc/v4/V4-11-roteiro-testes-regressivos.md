@@ -20,3 +20,7 @@ Status: aberta em 2026-12-22, pedido da Michele
 ## Testes
 
 - Suítes das versões tocadas verdes; documento publicado e conferido no repositório.
+
+## Entrega (2026-12-22)
+
+Documento criado em `doc/testes-regressivos.md` (regra, passo a passo, mapa das suítes V2/V3/V4, checklist manual, como adicionar cenário, relação com performance) e seção "Testes regressivos" no `AGENTS.md` apontando para ele. Roteiro executado nesta entrega: suíte completa da V4 verde, sintaxe conferida, site publicado conferido.
