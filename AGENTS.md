@@ -24,3 +24,8 @@ Convenções do projeto para quem for contribuir, com qualquer ferramenta.
 
 - A branch `main` é protegida: só entra código via Pull Request, com aprovação da mantenedora (`@followMiiH`, revisora obrigatória via `.github/CODEOWNERS`) e conversas resolvidas. Force push e exclusão da `main` são bloqueados.
 - Quem contribui propõe as mudanças em Pull Request para a `develop` (ou para a `main`, quando for o caso); o merge do Pull Request da `develop` para a `main` é feito somente pela mantenedora.
+
+## Testes regressivos
+
+- Roteiro em `doc/testes-regressivos.md`: a cada nova implementação, rode a suíte regressiva completa da versão alterada (`npm test` na pasta da versão), confira a sintaxe do JS embutido e o servidor local, e depois do merge confira visualmente o site publicado no fluxo alterado.
+- Bug novo vira cenário automatizado junto da correção. Implementação só é concluída com a regressão verde.
