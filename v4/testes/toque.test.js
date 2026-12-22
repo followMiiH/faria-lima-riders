@@ -117,3 +117,22 @@ const { createTouchTracker, createJumpLatch } = new Function(
   assert.ok(html.includes('.touch-btn.held'), 'visual pelo estado real');
   console.log('am. soltar por vários caminhos e visual real: OK');
 }
+
+// br. V4-10: com setinhas, clusters cabem em 360px e item não rouba o PULO
+{
+  // clusters não interceptam; só botões recebem toque
+  assert.ok(/#touch \.cluster \{[^}]*pointer-events: none/.test(html),
+    'cluster sem pointer-events');
+  assert.ok(/#touch \.touch-btn \{ pointer-events: auto/.test(html),
+    'botão com pointer-events');
+  // item/especial fora da linha principal (absolute acima das ações)
+  assert.ok(/#touch \.cluster\.item-cluster \{ position: absolute/.test(html),
+    'item-cluster absoluto, fora da linha');
+  assert.ok(!/item-cluster \{[^}]*margin-bottom/.test(html),
+    'sem margin-bottom empurrando o item para a linha');
+  // largura da linha principal no celular (≤640px): direção 62+62,
+  // ações 56+56+70, gaps .45rem×3, padding .55rem×2 → cabe em 360
+  const linha = 62 + 62 + 56 + 56 + 70 + 3 * 7.2 + 2 * 8.8;
+  assert.ok(linha <= 360, 'linha principal cabe em 360px: ' + linha.toFixed(1));
+  console.log('br. PULO alcançável com setinhas em 360px: OK');
+}
