@@ -354,6 +354,18 @@
   .result-teams .team-score.team-0 { color: #08111f; }
   .result-teams .team-score.team-1 { color: #08111f; }
   .result-teams .team-rule { display: block; margin-top: .25rem; color: #aebccf; font-size: .72rem; font-weight: 800; }
+  .champ-points { flex: 1 1 100%; margin: 0; padding: .45rem .7rem; border: 1px solid #3a4a61; border-radius: 12px; background: #182233; color: #d7e0ec; font-size: .8rem; font-weight: 800; text-align: center; }
+  .champ-points b { color: #ffc627; }
+  .control-mode.control-mode-championship { flex: 1 1 100%; }
+  .result-championship { display: none; margin: .1rem 0 .7rem; padding: .6rem .7rem; border: 2px solid #ffc627; border-radius: 12px; background: #1d2a1a; text-align: left; }
+  .result-championship.show { display: block; }
+  .result-championship.champion { background: linear-gradient(180deg,#3a2c08,#1d2a1a); box-shadow: 0 0 0 2px rgba(255,198,39,.35), 0 10px 26px rgba(0,0,0,.35); }
+  .result-championship h2 { margin: 0 0 .45rem; font-family: "Baloo 2", sans-serif; font-size: 1.15rem; color: #ffe9a8; text-align: center; }
+  .result-championship table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .result-championship td, .result-championship th { padding: .32rem .35rem; border-bottom: 1px solid #3a4a61; text-align: left; }
+  .result-championship th { font-size: .65rem; letter-spacing: .08em; color: #aebccf; }
+  .result-championship tr.you td { color: #ffc627; font-weight: 800; }
+  .result-championship .champ-note { margin: .45rem 0 0; color: #d7e0ec; font-size: .8rem; font-weight: 800; text-align: center; }
   /* ficha do corredor (botão Detalhes de cada card) */
   #cast-details { z-index: 13; align-items: center; justify-content: center; background: rgba(9,13,20,.68); }
   #cast-details .panel { width: min(680px, 100%); padding: 1.1rem 1.2rem 1.15rem; }
@@ -802,6 +814,15 @@
               <option value="equipes">Equipes 3x3</option>
             </select>
           </div>
+            <div class="control-mode control-mode-championship">
+            <label class="control-mode-label" for="championship-select">Campeonato:</label>
+            <select class="control-mode-select" id="championship-select" aria-label="Campeonato: corrida única ou campeonato de 3 ou 5 corridas">
+              <option value="0" selected>Corrida única</option>
+              <option value="3">Campeonato · 3 corridas</option>
+              <option value="5">Campeonato · 5 corridas</option>
+            </select>
+          </div>
+          <p class="champ-points" id="championship-points">Campeonato: pontos por posição — <b>1º 10</b> · 2º 8 · 3º 6 · 4º 4 · 5º 2 · 6º 1 (bots pontuam igual)</p>
           </div>
           <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <div class="home-secondary">
@@ -859,6 +880,7 @@
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
           <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar — e o jogo entra em <b>tela cheia</b> (se o navegador não permitir, segue deitado do mesmo jeito). Voltar para Retrato sai da tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
           <li><b>Equipes 3x3:</b> na tela inicial ou no lobby, quem hospeda pode escolher <b>Individual</b> ou <b>Equipes 3x3</b>. Os humanos entram alternando entre Time Azul e Time Laranja; o grid fica sempre com 6, completando bots. O ranking individual continua valendo e o placar do time soma as posições — menor soma vence; empate é declarado.</li>
+          <li><b>Campeonato:</b> na tela inicial ou no lobby, quem hospeda pode trocar a <b>corrida única</b> (padrão) por um <b>campeonato de 3 ou 5 corridas</b>. Pontos por posição em cada corrida: <b>1º 10, 2º 8, 3º 6, 4º 4, 5º 2, 6º 1</b> — bots pontuam igual e os mesmos rivais voltam nas corridas seguintes. Entre corridas aparece a classificação acumulada e o botão da próxima; no fim, o campeão comemora com a classificação final. Vale solo contra bots e na sala com amigos; em Equipes 3x3 cada corredor pontua e o total do time é a soma dos membros, e o campeão é o time com mais pontos. Quem sair no meio mantém os pontos na tabela e não trava a sala. Fora do campeonato, a revanche comum continua igual.</li>
           <li><b>Clima do seu jeito:</b> na tela inicial, em <b>Clima</b>, escolha <b>Ensolarado</b> (padrão), <b>Chuva</b> (pista molhada e escorregadia, com mais derrapagem e frenagem mais longa — e aviso antes da largada), <b>Entardecer</b>, <b>Noite</b> ou <b>Aleatório</b> (sorteia um dos quatro a cada largada). Na sala online, quem hospeda escolhe o clima para todos.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
@@ -949,6 +971,16 @@
               <option value="aleatorio">Aleatório</option>
             </select>
           </div>
+          <div class="lobby-cast-row">
+            <label for="lobby-championship-select">Campeonato</label>
+            <select class="lobby-select" id="lobby-championship-select" aria-label="Campeonato: corrida única ou 3 ou 5 corridas (só o anfitrião escolhe)">
+              <option value="0" selected>Corrida única</option>
+              <option value="3">Campeonato · 3 corridas</option>
+              <option value="5">Campeonato · 5 corridas</option>
+            </select>
+          </div>
+          <p class="champ-points" id="lobby-championship-points">Pontos por posição: <b>1º 10</b> · 2º 8 · 3º 6 · 4º 4 · 5º 2 · 6º 1 (bots pontuam igual)</p>
+          <div class="result-championship" id="lobby-championship-standings" aria-live="polite"></div>
           <div class="lobby-ask hidden" id="lobby-ask" role="alertdialog" aria-label="Falta gente na sala: completar com bots ou ajustar?">
             <p id="lobby-ask-text"></p>
             <button type="button" class="start-btn" id="btn-ask-bots">COMPLETAR COM BOTS</button>
@@ -987,6 +1019,7 @@
           </div>
         </div>
         <div class="result-teams" id="result-teams" aria-live="polite"></div>
+        <div class="result-championship" id="result-championship" aria-live="polite"></div>
         <div class="result-stage">
           <canvas id="result-canvas" role="img" aria-label="Animação do resultado com os personagens de frente: quem venceu comemorando com troféu e confetes, quem perdeu triste sob uma nuvenzinha de chuva"></canvas>
         </div>
@@ -1976,6 +2009,66 @@
     var score = teamScore(order);
     return { score: score, winner: score[0] === score[1] ? null : (score[0] < score[1] ? 0 : 1), tie: score[0] === score[1] };
   }
+  /* ===== campeonato na sala (V4-17, padrão: corrida única) =====
+     Funções puras: 0 = desligado, 3 ou 5 corridas; pontos por
+     posição iguais para humanos e bots. Em equipes cada corredor
+     pontua individualmente e o total do time soma os membros. */
+  var CHAMP_POINTS = [10, 8, 6, 4, 2, 1];
+  function championshipFromValue(value) {
+    var n = Number(value);
+    return n === 3 || n === 5 ? n : 0;
+  }
+  function pointsForPosition(position) {
+    return CHAMP_POINTS[position - 1] || 0;
+  }
+  function createChampionship(total) {
+    var t = championshipFromValue(total);
+    return t ? { total: t, completed: 0, finished: false, entries: {} } : null;
+  }
+  function recordChampionshipRace(champ, order) {
+    if (!champ || champ.finished || !order || !order.length) return champ;
+    order.forEach(function (entry, i) {
+      var e = champ.entries[entry.id] || (champ.entries[entry.id] = {
+        id: entry.id, castIdx: entry.castIdx, kind: entry.kind,
+        team: entry.team === 0 || entry.team === 1 ? entry.team : null,
+        points: 0, wins: 0, races: 0, lastPoints: 0, lastPosition: 0
+      });
+      e.castIdx = entry.castIdx; e.kind = entry.kind;
+      e.team = entry.team === 0 || entry.team === 1 ? entry.team : null;
+      e.lastPosition = i + 1;
+      e.lastPoints = pointsForPosition(i + 1);
+      e.points += e.lastPoints;
+      e.races += 1;
+      if (i === 0) e.wins += 1;
+    });
+    champ.completed += 1;
+    champ.finished = champ.completed >= champ.total;
+    return champ;
+  }
+  function championshipStandings(champ) {
+    if (!champ) return [];
+    return Object.keys(champ.entries).map(function (id) { return champ.entries[id]; })
+      .sort(function (a, b) {
+        return b.points - a.points || b.wins - a.wins ||
+          (a.lastPosition || 99) - (b.lastPosition || 99) ||
+          String(a.id).localeCompare(String(b.id));
+      });
+  }
+  function championshipLeaders(champ) {
+    var standings = championshipStandings(champ);
+    if (!standings.length) return [];
+    var top = standings[0];
+    return standings.filter(function (e) {
+      return e.points === top.points && e.wins === top.wins;
+    });
+  }
+  function championshipTeamTotals(champ) {
+    var totals = [0, 0], any = false;
+    championshipStandings(champ).forEach(function (e) {
+      if (e.team === 0 || e.team === 1) { totals[e.team] += e.points; any = true; }
+    });
+    return any ? totals : null;
+  }
   var WEATHER_LABELS = {
     ensolarado: "Ensolarado",
     chuva: "Chuva",
@@ -2110,6 +2203,9 @@
   }
   var weatherChoice = "ensolarado";
   var raceMode = "individual";
+  var championshipChoice = 0; // 0 corrida única (padrão), 3 ou 5
+  var champSolo = null; // campeonato solo contra bots
+  var champSoloRivals = null; // mesmos rivais em todas as corridas
   var activeWeather = "ensolarado";
   function weatherPalette() {
     return WEATHER_PALETTES[activeWeather] || WEATHER_PALETTES.ensolarado;
@@ -2876,7 +2972,7 @@
       team: null, remote: false, puppet: false, netId: null, left: false, net: null
     };
   }
-  function makeRacers() {
+  function makeRacers(fixedRivals) {
     racers = []; particles = []; finishTimer = -1;
     // Grid de 6 escalonado 2x3 na faixa de 3,2 m: colunas a +-0,65 m
     // (1,3 m entre centros, respiro até as bordas), fileiras a cada
@@ -2914,9 +3010,14 @@
         var tmp = pool[si]; pool[si] = pool[sj]; pool[sj] = tmp;
       }
       var need = 6 - humanIdx.length;
+      var fixed = Array.isArray(fixedRivals) &&
+        fixedRivals.length >= need &&
+        fixedRivals.slice(0, need).every(function (i) {
+          return CAST[i] && humanIdx.indexOf(i) < 0;
+        }) ? fixedRivals.slice(0, need) : null;
       for (var slot = 0; slot < need; slot++) {
         var sl = rivalSlots[slot];
-        racers.push(newRacer(CAST[pool[slot]], false, -1, sl.x, sl.dist,
+        racers.push(newRacer(CAST[fixed ? fixed[slot] : pool[slot]], false, -1, sl.x, sl.dist,
           sl.skill + (Math.random() - 0.5) * 0.02));
       }
     }
@@ -8025,7 +8126,13 @@
   var drawPanelEl = document.getElementById("draw-panel");
   function showDrawPanel() {
     var grid = document.getElementById("draw-grid");
-    document.querySelector("#draw-panel h2").textContent = raceMode === "equipes" ? "Equipes 3x3 · grid de largada" : "Grid sorteado — 6 na pista!";
+    var champLabel = "";
+    if (mp.active && mp.championship > 0 && mp.champRace > 0)
+      champLabel = "Campeonato · corrida " + mp.champRace + " de " + mp.championship + " · ";
+    else if (!mp.active && champSolo && champSolo.pendingRace)
+      champLabel = "Campeonato · corrida " + champSolo.pendingRace + " de " + champSolo.total + " · ";
+    document.querySelector("#draw-panel h2").textContent = champLabel +
+      (raceMode === "equipes" ? "Equipes 3x3 · grid de largada" : "Grid sorteado — 6 na pista!");
     grid.innerHTML = lastDraw.map(function (d) {
       var team = raceMode === "equipes" && (d.team === 0 || d.team === 1) ?
         "<span class='team-badge team-" + d.team + "'>" + TEAM_DEFS[d.team].short + "</span>" : "";
@@ -8047,7 +8154,20 @@
     if (!canStart(picks[0])) { toast("Escolha seu jogador para começar", "#ffe9a8"); return; }
     ensureAudio();
     applyWeather(resolveWeather(weatherChoice));
-    makeRacers();
+    if (championshipChoice > 0) {
+      if (!champSolo || champSolo.finished || champSolo.total !== championshipChoice) {
+        champSolo = createChampionship(championshipChoice);
+        champSoloRivals = null;
+      }
+      champSolo.pendingRace = champSolo.completed + 1;
+      makeRacers(champSoloRivals);
+      if (!champSoloRivals)
+        champSoloRivals = racers.filter(function (r) { return !r.human; })
+          .map(function (r) { return CAST.indexOf(r.color); });
+    } else {
+      champSolo = null; champSoloRivals = null;
+      makeRacers();
+    }
     beginCountdown();
   }
   function beginCountdown() {
@@ -8097,6 +8217,7 @@
     }
   }
   function toMenu() {
+    champSolo = null; champSoloRivals = null; // sair abandona o campeonato solo
     if (mp.active || mp.ws) leaveRoom(); // sair p/ o menu sai da sala
     hideDrawPanel();
     closeRanking();
@@ -8425,6 +8546,115 @@
       c.globalAlpha = 1;
     }
   }
+  /* Painel do campeonato no resultado e no lobby: classificação
+     acumulada igual para todos (servidor acumula na sala; solo
+     acumula local). Entre corridas o botão larga a próxima; no
+     fim vira novo campeonato; desligado, revanche comum. */
+  function activeChamp() { return mp.active ? mp.champ : champSolo; }
+  function champAwaiting() {
+    return !!(mp.active && mp.championship > 0 && mp.champRace > 0 &&
+      (!mp.champ || mp.champ.completed < mp.champRace));
+  }
+  function championshipHtml(champ, heading) {
+    var standings = championshipStandings(champ);
+    var totals = raceMode === "equipes" ? championshipTeamTotals(champ) : null;
+    var html = "<h2>" + heading + "</h2>";
+    if (totals) {
+      html += "<p class='champ-note'><span class='team-badge team-0'>Azul</span> " +
+        totals[0] + " × " + totals[1] +
+        " <span class='team-badge team-1'>Laranja</span></p>";
+    }
+    html += "<table><thead><tr><th>POS</th><th>CORREDOR</th><th>CORRIDA</th><th>PONTOS</th></tr></thead><tbody>";
+    standings.forEach(function (e, i) {
+      var cast = CAST[e.castIdx] || { name: "Corredor", age: "", vehicle: "" };
+      var mine = mp.active ? e.id === mp.myId : e.kind === "human";
+      var badge = totals && (e.team === 0 || e.team === 1)
+        ? "<span class='team-badge team-" + e.team + "'>" + TEAM_DEFS[e.team].short + "</span>" : "";
+      html += "<tr" + (mine ? " class='you'" : "") + "><td>" + (i + 1) + "º</td><td>" +
+        badge + cast.name + ", " + cast.age +
+        (mine ? " · você" : e.kind === "ai" ? " · bot" : " · amigo") +
+        (e.wins ? " · " + e.wins + (e.wins === 1 ? " vitória" : " vitórias") : "") +
+        "</td><td>+" + (e.lastPoints || 0) + "</td><td><b>" + e.points + "</b></td></tr>";
+    });
+    html += "</tbody></table>";
+    return html;
+  }
+  function champChampionText(champ) {
+    var totals = raceMode === "equipes" ? championshipTeamTotals(champ) : null;
+    if (totals) {
+      if (totals[0] === totals[1])
+        return { title: "🏆 Empate no campeonato!", sub: "Os dois times somaram " + totals[0] + " pontos — os dois comemoram!" };
+      var w = totals[0] > totals[1] ? 0 : 1;
+      return { title: "🏆 " + TEAM_DEFS[w].name + " campeão!",
+        sub: TEAM_DEFS[w].name + " venceu o campeonato com " + totals[w] +
+          " pontos (soma dos corredores do time)." };
+    }
+    var leaders = championshipLeaders(champ);
+    if (!leaders.length) return null;
+    var names = leaders.map(function (e) {
+      var cast = CAST[e.castIdx];
+      return cast ? cast.name + ", " + cast.age : "Corredor";
+    }).join(" e ");
+    return { title: "🏆 " + names + (leaders.length > 1 ? " campeões!" : " campeão!"),
+      sub: names + (leaders.length > 1 ? " dividem o título" : " venceu o campeonato") +
+        " com " + leaders[0].points + " pontos em " + champ.total + " corridas." };
+  }
+  function renderChampionshipPanel() {
+    var box = document.getElementById("result-championship");
+    if (!box) return;
+    var champ = activeChamp();
+    var on = mp.active ? mp.championship > 0 : championshipChoice > 0;
+    if (!on || (!champ && !champAwaiting())) {
+      box.classList.remove("show"); box.classList.remove("champion"); box.innerHTML = "";
+      return;
+    }
+    box.classList.add("show");
+    if (champAwaiting()) {
+      box.classList.remove("champion");
+      box.innerHTML = "<h2>Campeonato · corrida " + mp.champRace + " de " +
+        mp.championship + "</h2><p class='champ-note'>Somando os pontos da corrida…</p>";
+      return;
+    }
+    var final = champ.finished;
+    box.classList.toggle("champion", final);
+    var heading = final
+      ? "🏆 Classificação final do campeonato"
+      : "Campeonato · corrida " + champ.completed + " de " + champ.total;
+    box.innerHTML = championshipHtml(champ, heading) +
+      (final ? "<p class='champ-note'>Fim do campeonato — parabéns a quem venceu! 🎉</p>"
+             : "<p class='champ-note'>Faltam " + (champ.total - champ.completed) +
+               ((champ.total - champ.completed) === 1 ? " corrida" : " corridas") + ".</p>");
+    if (final && state === "finished") {
+      var champText = champChampionText(champ);
+      if (champText) {
+        document.getElementById("result-title").textContent = champText.title;
+        document.getElementById("result-sub").textContent = champText.sub;
+      }
+      if (resultScene) { resultScene.confetti = true; drawResultScene(); }
+    }
+  }
+  function updateRematchButton() {
+    var btn = document.getElementById("btn-rematch");
+    if (!btn) return;
+    var champ = activeChamp();
+    var on = mp.active ? mp.championship > 0 : championshipChoice > 0;
+    if (mp.active && !mp.isHost) {
+      btn.disabled = true;
+      btn.textContent = on && champ && !champ.finished
+        ? "AGUARDANDO O ANFITRIÃO… (PRÓXIMA CORRIDA)" : "AGUARDANDO O ANFITRIÃO…";
+      return;
+    }
+    if (on && champAwaiting()) {
+      btn.disabled = true;
+      btn.textContent = "AGUARDANDO A CLASSIFICAÇÃO…";
+      return;
+    }
+    btn.disabled = false;
+    if (on && champ && champ.finished) btn.textContent = "NOVO CAMPEONATO";
+    else if (on && champ)
+      btn.textContent = "PRÓXIMA CORRIDA (" + (champ.completed + 1) + " DE " + champ.total + ")";
+    else btn.textContent = mp.active ? "REVANCHE NA SALA" : "REVANCHE";
+  }
   function finishRace() {
     clearTouchButtons();
     state = "finished";
@@ -8433,6 +8663,20 @@
     document.body.classList.add("finished");
     engine(false, 0);
     var order = standings();
+    // campeonato: solo acumula local (uma vez por corrida); na
+    // sala o anfitrião reporta a ordem e o servidor acumula e
+    // transmite a classificação para todos.
+    if (!mp.active && champSolo && champSolo.pendingRace === champSolo.completed + 1) {
+      recordChampionshipRace(champSolo, order.map(function (r) {
+        return { id: "cast-" + CAST.indexOf(r.color), castIdx: CAST.indexOf(r.color),
+          kind: r.human ? "human" : "ai", team: r.team };
+      }));
+      champSolo.pendingRace = 0;
+    }
+    if (mp.active && mp.isHost && mp.championship > 0 && mp.champRace > 0) {
+      mpSend({ t: "champResult", race: mp.champRace,
+        order: order.map(function (r) { return r.netId; }) });
+    }
     var humans = racers.filter(function (r) { return r.human; });
     var best = humans.slice().sort(function (a, b) { return positionOf(a) - positionOf(b); })[0];
     var pos = positionOf(best);
@@ -8485,14 +8729,8 @@
       "<div class='stat'><b>" + p1.cans + "</b><span>Latas de energético</span></div>" +
       "<div class='stat'><b>" + p1.crashes + "</b><span>Colisões</span></div>" +
       "<div class='stat'><b>" + Math.round(p1.topSpeed * 3.6) + " km/h</b><span>Velocidade máx.</span></div>";
-    var rematchBtn = document.getElementById("btn-rematch");
-    if (mp.active && !mp.isHost) {
-      rematchBtn.disabled = true;
-      rematchBtn.textContent = "AGUARDANDO O ANFITRIÃO…";
-    } else {
-      rematchBtn.disabled = false;
-      rematchBtn.textContent = mp.active ? "REVANCHE NA SALA" : "REVANCHE";
-    }
+    renderChampionshipPanel();
+    updateRematchButton();
     document.getElementById("result-lobby-wrap").classList.toggle("hidden", !mp.active);
     document.getElementById("btn-menu2").textContent =
       mp.active ? "Sair da sala e voltar ao menu" : "Voltar ao menu";
@@ -8517,6 +8755,12 @@
   document.getElementById("race-mode-select").addEventListener("change", function () {
     raceMode = raceModeFromValue(this.value);
     if (raceMode === "equipes") { var sz = document.getElementById("lobby-size-select"); if (sz) sz.value = "6"; }
+  });
+  document.getElementById("championship-select").addEventListener("change", function () {
+    championshipChoice = championshipFromValue(this.value);
+    champSolo = null; champSoloRivals = null;
+    var lobbySel = document.getElementById("lobby-championship-select");
+    if (lobbySel && !mp.active) lobbySel.value = String(championshipChoice);
   });
   document.getElementById("btn-start").addEventListener("click", startSolo);
   document.getElementById("btn-rematch").addEventListener("click", startRace);
@@ -8703,6 +8947,7 @@
   var mp = {
     active: false, isHost: false, ws: null, code: null, myId: null, roomSize: 6,
     raceMode: "individual",
+    championship: 0, champ: null, champRace: 0,
     weather: "ensolarado",
     token: null, players: [], racing: false,
     racerById: {}, remoteStates: {}, lastSend: 0,
@@ -8809,6 +9054,24 @@
     weatherSel.title = mp.isHost
       ? "Você escolhe o clima da corrida"
       : "O anfitrião escolhe o clima da corrida";
+    var champSel = lobbyEl("lobby-championship-select");
+    champSel.value = String(mp.championship);
+    champSel.disabled = !mp.isHost;
+    champSel.title = mp.isHost
+      ? "Você escolhe corrida única ou campeonato de 3 ou 5 corridas"
+      : "O anfitrião escolhe corrida única ou campeonato";
+    var champBox = lobbyEl("lobby-championship-standings");
+    if (mp.championship > 0 && mp.champ && mp.champ.completed > 0) {
+      champBox.classList.add("show");
+      champBox.classList.toggle("champion", !!mp.champ.finished);
+      champBox.innerHTML = championshipHtml(mp.champ, mp.champ.finished
+        ? "🏆 Classificação final do campeonato"
+        : "Campeonato · corrida " + mp.champ.completed + " de " + mp.champ.total);
+    } else {
+      champBox.classList.remove("show");
+      champBox.classList.remove("champion");
+      champBox.innerHTML = "";
+    }
     var startBtn = lobbyEl("btn-lobby-start");
     if (mp.isHost) {
       startBtn.classList.remove("hidden");
@@ -8859,6 +9122,16 @@
   function validCastIdx(v) {
     return (typeof v === "number" && v >= 0 && v < CAST.length && Math.floor(v) === v) ? v : null;
   }
+  function syncRoomChampionship(value, champ) {
+    var next = championshipFromValue(value);
+    mp.championship = next;
+    championshipChoice = next;
+    if (champ !== undefined) mp.champ = champ;
+    var homeSel = document.getElementById("championship-select");
+    if (homeSel) homeSel.value = String(next);
+    if (state === "menu") renderLobby();
+    if (state === "finished") { renderChampionshipPanel(); updateRematchButton(); }
+  }
 
   /* --- transporte (WebSocket no servidor de salas) --- */
   function wsUrl() {
@@ -8879,6 +9152,7 @@
     mp.active = false; mp.isHost = false; mp.ws = null; mp.code = null; mp.roomSize = 6;
     mp.weather = "ensolarado";
     mp.raceMode = "individual";
+    mp.championship = 0; mp.champ = null; mp.champRace = 0;
     lobbyEl("lobby-ask").classList.add("hidden");
     mp.myId = null; mp.token = null; mp.players = [];
     mp.racing = false; mp.remoteStates = {}; mp.connecting = false;
@@ -8958,7 +9232,7 @@
     armConnectTimeout();
     connectWs(function (ws) {
       if (!ws) { pendingFailed(); return; }
-      mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice, raceMode: raceMode });
+      mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice, raceMode: raceMode, championship: championshipChoice });
     });
   }
   function joinRoom(rawCode) {
@@ -9043,6 +9317,7 @@
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
       mp.pending = null; mp.reconnectDeadline = 0; mp.reconnectDelay = 1000;
       if (mp.connectTimer) clearTimeout(mp.connectTimer);
       setConnecting(false);
@@ -9068,6 +9343,7 @@
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
       var me2 = myPlayer();
       if (me2) { mp.isHost = !!me2.host; syncMyCast(me2.castIdx); }
       renderLobby();
@@ -9103,6 +9379,8 @@
       lobbyStatus("Largando…");
       var grid = msg.grid || [];
       if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
+      mp.champRace = typeof msg.champRace === "number" ? msg.champRace : 0;
       var raceWeather = resolveWeather(msg.weather || mp.weather);
       var wait = typeof msg.startInMs === "number" ? msg.startInMs : 0;
       setTimeout(function () { if (mp.active) beginMpRace(grid, raceWeather); }, wait);
@@ -9137,16 +9415,21 @@
         r.left = true;
         toast(r.color.name + " saiu da corrida", "#ff8a75");
       }
+    } else if (msg.t === "championship") {
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
+      renderLobby();
     } else if (msg.t === "confirmStart") {
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
       showAskStart(msg.humanos, msg.roomSize, msg.bots);
     } else if (msg.t === "hostChanged") {
       mp.players = msg.players || mp.players;
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
+      if (typeof msg.championship === "number") syncRoomChampionship(msg.championship, msg.champ);
       var wasHost = mp.isHost;
       mp.isHost = msg.hostId === mp.myId;
       if (mp.isHost && !wasHost) {
@@ -9156,11 +9439,7 @@
           if (r.netId && String(r.netId).indexOf("ai-") === 0) r.puppet = false;
         });
         toast("Você virou o anfitrião da sala", "#ffe9a8");
-        if (state === "finished") {
-          var btn = document.getElementById("btn-rematch");
-          btn.disabled = false;
-          btn.textContent = "REVANCHE NA SALA";
-        }
+        if (state === "finished") updateRematchButton();
       }
       renderLobby();
     }
@@ -9296,6 +9575,10 @@
       lobbyStatus("Mande o código para pelo menos um amigo entrar.");
       return;
     }
+    if (champAwaiting()) {
+      toast("Aguardando a classificação do campeonato…", "#ffe9a8");
+      return;
+    }
     ensureAudio();
     if (connected < mp.roomSize && mp.raceMode !== "equipes") { showAskStart(connected); return; }
     hideAskStart();
@@ -9429,6 +9712,14 @@
     syncRoomWeather(chosen);
     mpSend({ t: "weather", weather: chosen });
     lobbyStatus("Mudando o clima para " + WEATHER_LABELS[chosen] + "…");
+  });
+  lobbyEl("lobby-championship-select").addEventListener("change", function () {
+    if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
+    var chosen = championshipFromValue(this.value);
+    syncRoomChampionship(chosen, chosen === mp.championship ? mp.champ : null);
+    mpSend({ t: "championship", championship: chosen });
+    lobbyStatus(chosen === 0 ? "Corrida única selecionada."
+      : "Campeonato de " + chosen + " corridas: pontos 10-8-6-4-2-1 por posição.");
   });
   lobbyEl("btn-ask-bots").addEventListener("click", function () {
     hideAskStart(); ensureAudio();

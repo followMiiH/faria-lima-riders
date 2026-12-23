@@ -188,7 +188,7 @@ const W = new Function(
   assert.ok(blocoPhys.includes('RAIN_PHYSICS.driftLatMult : 1.5'), 'seco mantém drift 1.5');
   assert.ok(blocoPhys.includes('curvatureAt(r.dist) * r.speed * r.speed * dt * 0.48'), 'seco mantém curva 0.48');
   // tela inicial envia clima ao criar sala; convidado vê desabilitado
-  assert.ok(html.includes('mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice, raceMode: raceMode });'), 'criação envia clima escolhido');
+  assert.ok(html.includes('mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice, raceMode: raceMode, championship: championshipChoice });'), 'criação envia clima escolhido');
   assert.ok(html.includes('weatherSel.disabled = !mp.isHost;'), 'convidado vê seletor desabilitado');
   assert.ok(serverSrc.includes("if (dados.t === 'weather') return mudarClima(j, ws, dados);"), 'servidor trata evento weather');
   // sincronização de #weather-select e weatherChoice com mp.weather
