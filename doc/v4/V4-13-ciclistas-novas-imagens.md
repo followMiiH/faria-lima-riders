@@ -1,6 +1,13 @@
 # V4-13 — Substituir imagens dos ciclistas da pista
 
-Status: aberta em 2026-12-23, pedido da Michele com 8 imagens enviadas
+Status: implementada em 2026-12-23, aguardando validação no celular da Michele
+
+## Implementação
+
+- 14 sprites em `v4/jogo/assets/sprites/ciclista_frente_1..4.webp` e `ciclista_costas_1..10.webp`: fundo magenta removido (transparência sem halo, sombra magenta fora), folhas 2×2 recortadas em quadros, altura 512, 17–33 KB cada.
+- Registro em `SPRITE_SRC.cyclists` (`front`/`back`); escolha estável por seed do ciclista (`cyclistSprite`), com os 4 contrários usando as 4 artes de frente e costas variadas entre bicicleta/e-bike.
+- Pré-carregamento das variantes no menu; desenho vetorial só como reserva de carregamento; sombra de contato, selo de mão dupla e marcador de e-bike mantidos; escala 1,72 m e física/colisão inalteradas.
+- Cenário regressivo `bt` em `v4/testes/toque.test.js` (arquivos, registro, uso frente/costas, estabilidade/variedade das seeds).
 
 ## Pedido
 

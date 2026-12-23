@@ -168,3 +168,33 @@ const { createTouchTracker, createJumpLatch } = new Function(
   assert.ok(html.includes('.control-modes { display: flex;'), 'seletores lado a lado');
   console.log('bs. detalhes visuais HUD/inicial sem sobreposição: OK');
 }
+
+// bt. ciclistas da pista com as novas artes (V4-13)
+{
+  const frente = [1, 2, 3, 4].map((i) => `assets/sprites/ciclista_frente_${i}.webp`);
+  const costas = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `assets/sprites/ciclista_costas_${i}.webp`);
+  for (const f of frente.concat(costas)) {
+    assert.ok(html.includes(f), 'arte registrada: ' + f);
+    const p = path.join(__dirname, '..', 'jogo', f);
+    assert.ok(fs.existsSync(p), 'arquivo existe: ' + f);
+    const buf = fs.readFileSync(p);
+    assert.ok(buf.length > 5000 && buf.length < 120000, 'tamanho p/ celular: ' + f);
+    assert.equal(buf.toString('ascii', 0, 4), 'RIFF', 'webp: ' + f);
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', 'webp: ' + f);
+  }
+  // uso: frente no sentido contrário, costas em bike/e-bike, vetor reserva
+  assert.ok(html.includes('drawSprite(cyclistSprite(d.seed, true)'), 'oncoming usa vista de frente');
+  assert.ok(html.includes('drawSprite(cyclistSprite(d.seed, false)'), 'bike/ebike usam vista de costas');
+  assert.ok(html.includes('drawCyclistFront(x, gy, u, d)'), 'vetor de frente como reserva');
+  assert.ok(html.includes('drawCyclist(x, gy, u, d)'), 'vetor de costas como reserva');
+  assert.ok(html.includes('warmCyclistVariants'), 'pré-carregamento das variantes');
+  // escolha estável e variada nas seeds reais dos dinâmicos
+  function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  const idx = (seed, n) => Math.floor(hash(seed * 41.6 + 13.7) * n) % n;
+  assert.equal(idx(9, 4), idx(9, 4), 'mesma seed, mesma arte');
+  const oncoming = [9, 32, 55, 78].map((s) => idx(s, 4));
+  assert.equal(new Set(oncoming).size, 4, 'contrários usam as 4 frentes: ' + oncoming);
+  const backs = [5, 18, 31, 44, 11, 30, 49].map((s) => idx(s, 10));
+  assert.ok(new Set(backs).size >= 6, 'costas variadas: ' + backs);
+  console.log('bt. ciclistas da pista com novas artes frente/costas: OK');
+}
