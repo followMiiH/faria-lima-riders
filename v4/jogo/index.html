@@ -1529,6 +1529,25 @@
                  rachadura: null, poca: null },
     dynamics: { ped: null, bike: null, ebike: null, oncoming: null,
                 bus: null, car: "assets/sprites/carro_lateral.webp" }, // SP-01..SP-06
+    // ciclistas da pista (V4-13): artes recortadas do fundo magenta,
+    // transparentes sem halo, altura 512, âncora base/centro.
+    // Frente p/ sentido contrário; costas p/ bicicleta/e-bike.
+    cyclists: {
+      front: ["assets/sprites/ciclista_frente_1.webp",
+              "assets/sprites/ciclista_frente_2.webp",
+              "assets/sprites/ciclista_frente_3.webp",
+              "assets/sprites/ciclista_frente_4.webp"],
+      back: ["assets/sprites/ciclista_costas_1.webp",
+             "assets/sprites/ciclista_costas_2.webp",
+             "assets/sprites/ciclista_costas_3.webp",
+             "assets/sprites/ciclista_costas_4.webp",
+             "assets/sprites/ciclista_costas_5.webp",
+             "assets/sprites/ciclista_costas_6.webp",
+             "assets/sprites/ciclista_costas_7.webp",
+             "assets/sprites/ciclista_costas_8.webp",
+             "assets/sprites/ciclista_costas_9.webp",
+             "assets/sprites/ciclista_costas_10.webp"]
+    },
     pickups: { energetico: null } // lata de energético coletável (sem marca)
   };
   var spriteCache = {};
@@ -1642,6 +1661,20 @@
         setTimeout(function () { carSprite(k); }, 120 * (i + 1));
       });
     }, 250);
+  })();
+  // Ciclistas da pista (V4-13): variante estável por seed — o mesmo
+  // ciclista mantém a imagem durante todo o encontro, e seeds
+  // diferentes variam entre as artes de frente/costas.
+  function cyclistSprite(seed, front) {
+    var arr = front ? SPRITE_SRC.cyclists.front : SPRITE_SRC.cyclists.back;
+    var idx = Math.floor(hash(seed * 41.6 + 13.7) * arr.length) % arr.length;
+    return spriteImg(arr[idx]);
+  }
+  // Pré-carrega as variantes no menu p/ o primeiro encontro já vir
+  // com a arte (vetor só se a imagem ainda estiver carregando)
+  (function warmCyclistVariants() {
+    SPRITE_SRC.cyclists.front.concat(SPRITE_SRC.cyclists.back)
+      .forEach(function (src) { spriteImg(src); });
   })();
   /* Texturas extraídas da arte realista da reta (cenario_realista
      v01): céu de manhã com nuvens, vidro e pedra das torres, grama,
@@ -6452,7 +6485,8 @@
       if (!drawSprite(dynSprite, x, gy, dynSpriteH, dynFlip)) drawPedestrian(x, gy, u, d);
       if (dz > 14 && dz < 85) warnMarker(x, gy - 2.3 * u, clamp(u * 0.42, 12, 20));
     } else if (d.kind === "bike" || d.kind === "ebike") {
-      if (!drawSprite(dynSprite, x, gy, dynSpriteH, dynFlip)) drawCyclist(x, gy, u, d);
+      contactShadow(x, gy + 0.02 * u, 0.34 * u, 0.1 * u, 0.26);
+      if (!drawSprite(cyclistSprite(d.seed, false), x, gy, dynSpriteH, dynFlip)) drawCyclist(x, gy, u, d);
       if (d.kind === "ebike" && dz > 6 && dz < 90) {
         var bs = clamp(u * 0.38, 13, 19), by2 = gy - 1.92 * u;
         ctx.fillStyle = "rgba(13,18,27,.78)";
@@ -6470,7 +6504,8 @@
       }
     } else if (d.kind === "oncoming") {
       // sem seta pintada no chão: o selo de mão dupla avisa
-      if (!drawSprite(dynSprite, x, gy, dynSpriteH, dynFlip)) drawCyclistFront(x, gy, u, d);
+      contactShadow(x, gy + 0.02 * u, 0.34 * u, 0.1 * u, 0.26);
+      if (!drawSprite(cyclistSprite(d.seed, true), x, gy, dynSpriteH, dynFlip)) drawCyclistFront(x, gy, u, d);
       if (dz > 14 && dz < 150) {
         var bobY2 = reducedMotion ? 0 : Math.sin(raceTime * 4 + d.seed) * 3;
         drawTwoWayBadge(x, gy - 2.12 * u + bobY2, clamp(u * 0.44, 13, 22));
