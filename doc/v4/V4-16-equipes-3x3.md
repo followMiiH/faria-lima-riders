@@ -1,6 +1,6 @@
 # V4-16 — Equipes 3x3
 
-Status: implementada localmente, aguardando publicação/conferência
+Status: publicada em 2026-12-23 (conferência visual renderizada do seletor, lobby, grid de largada e resultado feita; pendente só validação no celular/com amigos)
 
 ## Comportamento esperado
 - Modo de sala Individual (padrão) ou Equipes 3x3, escolhido por quem hospeda; grade de 6 dividida em dois times de 3, bots completam mantendo 3x3, times visíveis no lobby (cores/nomes) e durante a corrida (identificação discreta).
@@ -20,4 +20,5 @@ Status: implementada localmente, aguardando publicação/conferência
 - `cd v4 && npm test`: suíte completa verde, incluindo `equipes.test.js` com seletores, divisão solo/3x3, placar/empate, criação/rejeição de modo, bloqueios, sala 6, grid 3x3, reconexão durante corrida, promoção de anfitrião e tentativa de mudança durante corrida.
 - `node --check v4/server.js` e validação do JavaScript principal extraído de `v4/jogo/index.html`: sem erros de sintaxe.
 - `node v4/testes/equipes.test.js`: verde.
-- Pendente publicação, conferência visual no lobby/corrida/resultado e validação em aparelhos reais.
+- Site publicado conferido: HTTP 200, `/healthz` ok e HTML idêntico ao publicado; conferência visual renderizada (420×900) do seletor Modo na tela inicial, lobby em Equipes 3x3 com selos e vagas de bots por time, grid de largada com selos Azul/Laranja e resultado com placar e comemoração do time vencedor.
+- Pendente só validação no celular/com amigos (sala real com vários aparelhos e sensação do modo).
