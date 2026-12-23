@@ -188,6 +188,9 @@
   .control-modes { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
   .control-mode { display: flex; align-items: center; justify-content: center; gap: .45rem; flex: 1 1 150px; min-width: 0; }
   .control-mode.control-mode-weather { flex: 1 1 100%; }
+  .control-mode.control-mode-race { flex: 1 1 100%; }
+  .team-badge { display:inline-block; padding:.12rem .42rem; border-radius:999px; font-size:.68rem; font-weight:900; color:#08111f; margin-right:.25rem; }
+  .team-0 { background:#55b9ff; } .team-1 { background:#ff9a4d; }
   .control-mode .control-mode-select { flex: 1; min-width: 0; }
   .control-mode-label { font-weight: 800; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #ffe9a8; }
   .control-mode-select { min-height: 44px; padding: .45rem 2.2rem .45rem 1rem; border-radius: 999px;
@@ -345,6 +348,12 @@
   .draw-chip b { display: block; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .draw-chip span { font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #aebccf; }
   .draw-chip.you span { color: #7ed957; }
+  .result-teams { display: none; margin: .1rem 0 .7rem; padding: .55rem .7rem; border: 2px solid #3a4a61; border-radius: 12px; background: #182233; text-align: center; font-weight: 900; }
+  .result-teams.show { display: block; }
+  .result-teams .team-score { display: inline-block; padding: .2rem .45rem; border-radius: 999px; }
+  .result-teams .team-score.team-0 { color: #08111f; }
+  .result-teams .team-score.team-1 { color: #08111f; }
+  .result-teams .team-rule { display: block; margin-top: .25rem; color: #aebccf; font-size: .72rem; font-weight: 800; }
   /* ficha do corredor (botão Detalhes de cada card) */
   #cast-details { z-index: 13; align-items: center; justify-content: center; background: rgba(9,13,20,.68); }
   #cast-details .panel { width: min(680px, 100%); padding: 1.1rem 1.2rem 1.15rem; }
@@ -565,6 +574,9 @@
     .control-mode { flex: 1 1 0; gap: .3rem; }
     .control-mode:first-child { flex-grow: 1.48; }
     .control-mode.control-mode-weather { flex: 1 1 100%; }
+    .control-mode.control-mode-race { flex: 1 1 100%; }
+    .team-badge { display:inline-block; padding:.12rem .42rem; border-radius:999px; font-size:.68rem; font-weight:900; color:#08111f; margin-right:.25rem; }
+    .team-0 { background:#55b9ff; } .team-1 { background:#ff9a4d; }
     .control-mode-label { font-size: .7rem; letter-spacing: .02em; }
     .control-mode-select { padding: .4rem 1.7rem .4rem .6rem; font-size: .82rem; background-position: right .55rem center; }
     #ranking .panel, #result .panel, #pause-menu .panel { max-height: calc(100dvh - 2rem); }
@@ -783,6 +795,13 @@
               <option value="aleatorio">Aleatório</option>
             </select>
           </div>
+            <div class="control-mode control-mode-race">
+            <label class="control-mode-label" for="race-mode-select">Modo:</label>
+            <select class="control-mode-select" id="race-mode-select" aria-label="Modo da corrida">
+              <option value="individual" selected>Individual</option>
+              <option value="equipes">Equipes 3x3</option>
+            </select>
+          </div>
           </div>
           <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <div class="home-secondary">
@@ -839,6 +858,7 @@
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas não somem: cada um pega a sua, com mais energia para quem está atrás.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
           <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar — e o jogo entra em <b>tela cheia</b> (se o navegador não permitir, segue deitado do mesmo jeito). Voltar para Retrato sai da tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
+          <li><b>Equipes 3x3:</b> na tela inicial ou no lobby, quem hospeda pode escolher <b>Individual</b> ou <b>Equipes 3x3</b>. Os humanos entram alternando entre Time Azul e Time Laranja; o grid fica sempre com 6, completando bots. O ranking individual continua valendo e o placar do time soma as posições — menor soma vence; empate é declarado.</li>
           <li><b>Clima do seu jeito:</b> na tela inicial, em <b>Clima</b>, escolha <b>Ensolarado</b> (padrão), <b>Chuva</b> (pista molhada e escorregadia, com mais derrapagem e frenagem mais longa — e aviso antes da largada), <b>Entardecer</b>, <b>Noite</b> ou <b>Aleatório</b> (sorteia um dos quatro a cada largada). Na sala online, quem hospeda escolhe o clima para todos.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
@@ -896,11 +916,18 @@
             <input id="lobby-invite" type="text" readonly aria-label="Link de convite da sala" />
             <button type="button" class="ghost-btn" id="btn-lobby-copy">Copiar convite</button>
           </div>
-          <p class="note" style="margin-top:.35rem">Manda o link para a galera: quem abrir já entra direto nesta sala. Se preferir, passa só o código acima para digitarem em “Jogar com seus amigos”.</p>
+          <p class="note" style="margin-top:.35rem">Em Equipes 3x3 o grid é sempre de 6: vagas faltantes são completadas com bots. Manda o link para a galera: quem abrir já entra direto nesta sala. Se preferir, passa só o código acima para digitarem em “Jogar com seus amigos”.</p>
           <div class="lobby-players" id="lobby-players"></div>
           <div class="lobby-cast-row">
             <label for="lobby-cast-select">Seu corredor</label>
             <select class="lobby-select" id="lobby-cast-select" aria-label="Trocar seu corredor na sala"></select>
+          </div>
+          <div class="lobby-cast-row">
+            <label for="lobby-mode-select">Modo</label>
+            <select class="lobby-select" id="lobby-mode-select" aria-label="Modo da corrida (só o anfitrião escolhe)">
+              <option value="individual" selected>Individual</option>
+              <option value="equipes">Equipes 3x3</option>
+            </select>
           </div>
           <div class="lobby-cast-row">
             <label for="lobby-size-select">Jogadores na sala</label>
@@ -959,6 +986,7 @@
             <p class="lead" id="result-sub"></p>
           </div>
         </div>
+        <div class="result-teams" id="result-teams" aria-live="polite"></div>
         <div class="result-stage">
           <canvas id="result-canvas" role="img" aria-label="Animação do resultado com os personagens de frente: quem venceu comemorando com troféu e confetes, quem perdeu triste sob uma nuvenzinha de chuva"></canvas>
         </div>
@@ -1930,6 +1958,24 @@
      para humano e IA, sem alterar colisão. */
   var WEATHER_LIST = ["ensolarado", "chuva", "entardecer", "noite"];
   var WEATHER_CHOICES = ["ensolarado", "chuva", "entardecer", "noite", "aleatorio"];
+  var TEAM_DEFS = [
+    { id: 0, name: "Time Azul", short: "Azul", color: "#55b9ff" },
+    { id: 1, name: "Time Laranja", short: "Laranja", color: "#ff9a4d" }
+  ];
+  function raceModeFromValue(value) { return value === "equipes" ? "equipes" : "individual"; }
+  function assignTeamIndexes(count, mode) {
+    if (raceModeFromValue(mode) !== "equipes") return Array.from({ length: count }, function () { return null; });
+    return Array.from({ length: count }, function (_, i) { return i < 3 ? 0 : 1; });
+  }
+  function teamScore(order) {
+    var score = [0, 0];
+    order.forEach(function (r, i) { if (r && (r.team === 0 || r.team === 1)) score[r.team] += i + 1; });
+    return score;
+  }
+  function teamResult(order) {
+    var score = teamScore(order);
+    return { score: score, winner: score[0] === score[1] ? null : (score[0] < score[1] ? 0 : 1), tie: score[0] === score[1] };
+  }
   var WEATHER_LABELS = {
     ensolarado: "Ensolarado",
     chuva: "Chuva",
@@ -2063,6 +2109,7 @@
     return { x: x + nextVel * dt, latVel: nextVel };
   }
   var weatherChoice = "ensolarado";
+  var raceMode = "individual";
   var activeWeather = "ensolarado";
   function weatherPalette() {
     return WEATHER_PALETTES[activeWeather] || WEATHER_PALETTES.ensolarado;
@@ -2826,7 +2873,7 @@
       landSquash: 0, airDrift: false, airDriftTimer: 0, jumps: 0, cleared: 0,
       styleChain: 0, styleTimer: 0, bestChain: 0,
       pinchWarned: false,
-      remote: false, puppet: false, netId: null, left: false, net: null
+      team: null, remote: false, puppet: false, netId: null, left: false, net: null
     };
   }
   function makeRacers() {
@@ -2873,7 +2920,9 @@
           sl.skill + (Math.random() - 0.5) * 0.02));
       }
     }
-    lastDraw = racers.map(function (r) { return { cast: r.color, human: r.human }; });
+    var soloTeams = assignTeamIndexes(racers.length, raceMode);
+    racers.forEach(function (r, i) { r.team = soloTeams[i]; });
+    lastDraw = racers.map(function (r) { return { cast: r.color, human: r.human, team: r.team }; });
     racers.forEach(function (r, i) { r.idx = i; });
     updateItemButton();
     resetDynamics();
@@ -2899,7 +2948,7 @@
     ordered.forEach(function (g) {
       var isMe = g.id === mp.myId;
       var r = newRacer(CAST[g.castIdx], isMe, isMe ? 0 : -1, g.slot.x, g.slot.dist, g.skill);
-      r.netId = g.id;
+      r.netId = g.id; r.team = g.team === 0 || g.team === 1 ? g.team : null;
       r.remote = g.kind === "human" && !isMe;
       r.puppet = r.remote || (g.kind === "ai" && !mp.isHost);
       racers.push(r);
@@ -2907,7 +2956,7 @@
     mp.racerById = {};
     racers.forEach(function (r, i) { r.idx = i; mp.racerById[r.netId] = r; });
     lastDraw = racers.map(function (r) {
-      return { cast: r.color, human: r.human, remote: r.remote };
+      return { cast: r.color, human: r.human, remote: r.remote, team: r.team };
     });
     updateItemButton();
     resetDynamics();
@@ -3543,7 +3592,7 @@
     markers.forEach(function (m) { m.remove(); });
     markers = racers.map(function (r) {
       var m = document.createElement("div");
-      m.className = "marker"; m.style.background = r.color.main;
+      m.className = "marker"; m.style.background = r.team === 0 ? TEAM_DEFS[0].color : r.team === 1 ? TEAM_DEFS[1].color : r.color.main;
       m.style.zIndex = (r.human || r.remote) ? 3 : 2;
       trackEl.appendChild(m);
       return m;
@@ -7976,11 +8025,14 @@
   var drawPanelEl = document.getElementById("draw-panel");
   function showDrawPanel() {
     var grid = document.getElementById("draw-grid");
+    document.querySelector("#draw-panel h2").textContent = raceMode === "equipes" ? "Equipes 3x3 · grid de largada" : "Grid sorteado — 6 na pista!";
     grid.innerHTML = lastDraw.map(function (d) {
+      var team = raceMode === "equipes" && (d.team === 0 || d.team === 1) ?
+        "<span class='team-badge team-" + d.team + "'>" + TEAM_DEFS[d.team].short + "</span>" : "";
       return "<div class='draw-chip" + (d.human ? " you" : "") + "'>" +
         "<img src='" + d.cast.front + "' alt='' />" +
         "<span class='who'><b>" + d.cast.name + ", " + d.cast.age + "</b>" +
-        "<span>" + (d.human ? "Você · " : d.remote ? "Amigo · " : "") + d.cast.vehicle + "</span></span></div>";
+        "<span>" + team + (d.human ? "Você · " : d.remote ? "Amigo · " : "") + d.cast.vehicle + "</span></span></div>";
     }).join("");
     drawPanelEl.classList.add("show");
   }
@@ -8100,13 +8152,28 @@
   function buildResultScene(order, pos) {
     var winner = order[0];
     var humans = racers.filter(function (r) { return r.human; });
+    var sceneTeams = typeof raceMode !== "undefined" && raceMode === "equipes" && typeof teamResult === "function" ? teamResult(order) : null;
     var sadLevel = { 2: 0.4, 3: 0.55, 4: 0.7, 5: 0.85, 6: 1 };
     function label(r, extra) {
       return r.color.name + (r.human && mode === 2 ? " · J" + (r.playerIndex + 1)
         : r.human ? " · você" : "") + " — " + extra;
     }
     var actors = [], confetti = false, mood = "sad";
-    if (gameMode === "duelo") {
+    if (sceneTeams) {
+      var teamShown = order.filter(function (r) { return mp.active ? (r.human || r.remote || sceneTeams.tie || r.team === sceneTeams.winner) : true; });
+      var teamN = teamShown.length || order.length;
+      var teamScale = { 2: 0.92, 3: 0.85, 4: 0.78, 5: 0.7, 6: 0.63 }[teamN] || 0.57;
+      teamShown.forEach(function (r, i) {
+        var winnerTeam = sceneTeams.tie || r.team === sceneTeams.winner;
+        var p = positionOf(r);
+        actors.push({ r: r, mood: winnerTeam ? "win" : "sad", x: (i + 0.5) / teamN,
+          scale: winnerTeam ? Math.min(1.02, teamScale * 1.12) : teamScale,
+          level: winnerTeam ? 0 : (sadLevel[p] || 0.7), labelRow: teamN >= 4 ? i % 2 : 0,
+          label: label(r, p + "º") });
+      });
+      var localTeamWon = sceneTeams.tie || humans.some(function (r) { return r.team === sceneTeams.winner; });
+      confetti = localTeamWon; mood = localTeamWon ? "win" : "sad";
+    } else if (gameMode === "duelo") {
       var loser = order[1];
       actors.push({ r: winner, mood: "win", x: 0.3, scale: 1, label: label(winner, "1º") });
       actors.push({ r: loser, mood: "sad", x: 0.71, scale: 0.92, level: 0.9, label: label(loser, "2º") });
@@ -8117,13 +8184,13 @@
       // for bot, ele comemora junto de todos os reais. A cena é a
       // mesma em todos os aparelhos — só o "você" muda de lugar.
       var shown = order.filter(function (r) {
-        return r === winner || r.human || r.remote;
+        return r === winner || r.human || r.remote || (sceneTeams && sceneTeams.winner !== null && r.team === sceneTeams.winner);
       });
       var n = shown.length;
       var baseScale = { 2: 0.92, 3: 0.85, 4: 0.78, 5: 0.7, 6: 0.63, 7: 0.57 }[n] || 0.57;
       shown.forEach(function (r, i) {
         var p = positionOf(r);
-        var isWinner = r === winner;
+        var isWinner = sceneTeams && sceneTeams.winner !== null ? r.team === sceneTeams.winner : r === winner;
         actors.push({ r: r, mood: isWinner ? "win" : "sad",
           x: (i + 0.5) / n,
           scale: isWinner ? Math.min(1.02, baseScale * 1.12) : baseScale,
@@ -8157,7 +8224,7 @@
       });
       confetti = humanWon; mood = humanWon ? "win" : "sad";
     }
-    resultScene = { actors: actors, confetti: confetti, mood: mood, t0: animTime };
+    resultScene = { actors: actors, confetti: confetti, mood: mood, teamWinner: sceneTeams ? sceneTeams.winner : undefined, t0: animTime };
   }
   function drawTrophy(c, x, y, s, t) {
     var bob = reducedMotion ? 0 : Math.sin(t * 3.1) * s * 0.07;
@@ -8372,19 +8439,25 @@
     var titles = { 1: "Você venceu!", 2: "Segundo lugar!", 3: "Terceiro lugar!",
                    4: "Quarto lugar!", 5: "Quinto lugar!", 6: "Chegou!" };
     var winner = order[0];
+    var teams = raceMode === "equipes" ? teamResult(order) : null;
     document.getElementById("result-title").textContent =
-      mode === 2
+      teams ? (teams.tie ? "Empate entre os times!" : teams.winner === 0 ? "Time Azul venceu!" : "Time Laranja venceu!") : mode === 2
         ? (winner.human
             ? (winner.playerIndex === 0 ? "Jogador 1 venceu!" : "Jogador 2 venceu!")
             : winner.color.name + " venceu!")
         : (pos === 1 ? titles[1] : titles[pos] || "Chegou!");
     document.getElementById("result-sub").textContent =
-      gameMode === "duelo"
+      teams ? (teams.tie ? "Empate: os dois times somaram " + teams.score[0] + " pontos." : TEAM_DEFS[teams.winner].name + " comemora: menor soma de posições (" + teams.score[teams.winner] + ").") : gameMode === "duelo"
         ? "Duelo 1x1 decidido nos 1.000 m da Faria Lima. Revanche para desempatar?"
         : pos === 1 ? "A ciclofaixa é sua. Que tal uma revanche para confirmar?"
         : pos === 2 ? "Quase! O troféu escapou por pouco — revanche para virar o jogo?"
         : pos === 6 ? "Hoje a ciclofaixa venceu. Respira, pega uma lata de energético e tenta a revanche."
                 : "Faltou pouco — pegue as latas de energético p/ recarregar o turbo; raspão, pulo e drift também rendem carga.";
+    var teamBox = document.getElementById("result-teams");
+    if (teams) {
+      teamBox.classList.add("show");
+      teamBox.innerHTML = "<span class='team-score team-0'>Time Azul " + teams.score[0] + "</span> × <span class='team-score team-1'>" + teams.score[1] + " Time Laranja</span><span class='team-rule'>" + (teams.tie ? "Empate declarado — os dois times comemoram" : "menor soma vence") + "</span>";
+    } else teamBox.classList.remove("show");
     var rankNotes = recordRanking(order);
     document.getElementById("result-ranking-note").textContent =
       (rankNotes.length ? rankNotes.join(" ") + " " : "") +
@@ -8397,8 +8470,10 @@
       var tr = document.createElement("tr");
       if (r.human) tr.className = "you";
       var time = resultGapLabel(r, TRACK, fmtTime);
-      tr.innerHTML = "<td class='pos'>" + (i + 1) + "º</td><td><span class='dot' style='display:inline-block;background:" +
-        r.color.main + ";margin-right:.45rem;vertical-align:-2px'></span>" + r.color.name + ", " + r.color.age + " · " + r.color.vehicle + (r.color.vest ? " · colete azul" : "") +
+      var teamBadge = teams && (r.team === 0 || r.team === 1) ? "<span class='team-badge team-" + r.team + "'>" + TEAM_DEFS[r.team].short + "</span>" : "";
+      var teamColor = teams && (r.team === 0 || r.team === 1) ? TEAM_DEFS[r.team].color : r.color.main;
+      tr.innerHTML = "<td class='pos'>" + (i + 1) + "º</td><td>" + teamBadge + "<span class='dot' style='display:inline-block;background:" +
+        teamColor + ";margin-right:.45rem;vertical-align:-2px'></span>" + r.color.name + ", " + r.color.age + " · " + r.color.vehicle + (r.color.vest ? " · colete azul" : "") +
         (r.human && mp.active ? " · você" : r.remote ? " · amigo" : "") + "</td><td>" + time + "</td>";
       body.appendChild(tr);
     });
@@ -8439,6 +8514,10 @@
     document.body.classList.remove("mode2");
     startRace();
   }
+  document.getElementById("race-mode-select").addEventListener("change", function () {
+    raceMode = raceModeFromValue(this.value);
+    if (raceMode === "equipes") { var sz = document.getElementById("lobby-size-select"); if (sz) sz.value = "6"; }
+  });
   document.getElementById("btn-start").addEventListener("click", startSolo);
   document.getElementById("btn-rematch").addEventListener("click", startRace);
   document.getElementById("btn-restart").addEventListener("click", function () { if (state !== "menu") startRace(); });
@@ -8623,6 +8702,7 @@
      carrega team: null — o modo é todos contra todos. */
   var mp = {
     active: false, isHost: false, ws: null, code: null, myId: null, roomSize: 6,
+    raceMode: "individual",
     weather: "ensolarado",
     token: null, players: [], racing: false,
     racerById: {}, remoteStates: {}, lastSend: 0,
@@ -8681,14 +8761,21 @@
       return "<div class='lobby-player" + (you ? " you" : "") + "'>" +
         "<img src='" + cast.front + "' alt='' />" +
         "<span class='who'><b>" + cast.name + ", " + cast.age + "</b>" +
-        "<span class='sub'>" + cast.vehicle + "</span></span>" +
+        "<span class='sub'>" + (pl.team === 0 || pl.team === 1 ? "<span class='team-badge team-" + pl.team + "'>" + TEAM_DEFS[pl.team].short + "</span>" : "") + cast.vehicle + "</span></span>" +
         (pl.host ? "<span class='lobby-badge'>Anfitrião</span>" : "") +
         (pl.connected === false ? "<span class='lobby-badge'>Reconectando…</span>" : "") +
         (you ? "<span class='lobby-badge you'>Você</span>" : "") +
         "</div>";
     }).join("");
     var aiCount = Math.max(0, mp.roomSize - mp.players.length);
-    if (aiCount > 0) {
+    if (mp.raceMode === "equipes") {
+      var teamCounts = [0, 0];
+      mp.players.forEach(function (pl) { if (pl.team === 0 || pl.team === 1) teamCounts[pl.team]++; });
+      html += "<div class='lobby-empty'>Equipes 3x3: " + TEAM_DEFS.map(function (team, i) {
+        var bots = Math.max(0, 3 - teamCounts[i]);
+        return "<span class='team-badge team-" + i + "'>" + (team.short) + "</span> " + (teamCounts[i] + bots) + "/3" + (bots ? " — " + bots + (bots === 1 ? " bot" : " bots") : " — completa") + (i === 0 ? " · " : "");
+      }).join("") + "</div>";
+    } else if (aiCount > 0) {
       html += "<div class='lobby-empty'>" + mp.players.length + "/" + mp.roomSize +
         " na sala — faltam " + aiCount + (aiCount === 1 ? " vaga" : " vagas") +
         ". Ao largar, o anfitrião escolhe completar com bots ou ajustar.</div>";
@@ -8709,12 +8796,13 @@
         (taken[i] ? " (já na sala)" : "") + "</option>";
     }).join("");
     sel.value = String(me ? me.castIdx : (canStart(picks[0]) ? picks[0] : castOrder("todos")[0]));
+    var modeSel = lobbyEl("lobby-mode-select");
+    modeSel.value = mp.raceMode; modeSel.disabled = !mp.isHost;
+    modeSel.title = mp.isHost ? "Você escolhe o modo da corrida" : "O anfitrião escolhe o modo da corrida";
     var sizeSel = lobbyEl("lobby-size-select");
     sizeSel.value = String(mp.roomSize);
-    sizeSel.disabled = !mp.isHost;
-    sizeSel.title = mp.isHost
-      ? "Você escolhe quantos jogadores terão na sala"
-      : "O anfitrião escolhe quantos jogadores terão na sala";
+    sizeSel.disabled = !mp.isHost || mp.raceMode === "equipes";
+    sizeSel.title = mp.raceMode === "equipes" ? "Equipes 3x3 usa sempre 6 jogadores; vagas são bots" : (mp.isHost ? "Você escolhe quantos jogadores terão na sala" : "O anfitrião escolhe quantos jogadores terão na sala");
     var weatherSel = lobbyEl("lobby-weather-select");
     weatherSel.value = mp.weather;
     weatherSel.disabled = !mp.isHost;
@@ -8730,9 +8818,11 @@
         : "LARGAR · " + mp.players.length + " DE " + mp.roomSize;
       lobbyEl("lobby-wait").textContent = mp.players.length < 2
         ? "Mande o link de convite para pelo menos um amigo entrar."
-        : aiCount > 0
-          ? "Sala para " + mp.roomSize + ": ao largar, você escolhe completar com bots ou ajustar para os " + mp.players.length + " presentes."
-          : "Sala cheia! Todo mundo larga junto, na mesma pista. Revanche na mesma sala depois.";
+        : mp.raceMode === "equipes"
+          ? "Equipes 3x3: o grid completa automaticamente com bots até 6 corredores."
+          : aiCount > 0
+            ? "Sala para " + mp.roomSize + ": ao largar, você escolhe completar com bots ou ajustar para os " + mp.players.length + " presentes."
+            : "Sala cheia! Todo mundo larga junto, na mesma pista. Revanche na mesma sala depois.";
     } else {
       startBtn.classList.add("hidden");
       lobbyEl("lobby-wait").textContent =
@@ -8743,6 +8833,12 @@
     picks[0] = idx;
     if (picks[1] === picks[0]) picks[1] = (picks[0] + 1) % CAST.length;
     refreshSelection();
+  }
+  function syncRoomMode(value) {
+    var next = raceModeFromValue(value); mp.raceMode = next; raceMode = next;
+    if (next === "equipes") mp.roomSize = 6;
+    var homeSel = document.getElementById("race-mode-select"); if (homeSel) homeSel.value = next;
+    if (state === "menu") renderLobby();
   }
   function syncRoomWeather(value) {
     var next = weatherChoiceFromValue(value);
@@ -8782,6 +8878,7 @@
     if (mp.connectTimer) clearTimeout(mp.connectTimer);
     mp.active = false; mp.isHost = false; mp.ws = null; mp.code = null; mp.roomSize = 6;
     mp.weather = "ensolarado";
+    mp.raceMode = "individual";
     lobbyEl("lobby-ask").classList.add("hidden");
     mp.myId = null; mp.token = null; mp.players = [];
     mp.racing = false; mp.remoteStates = {}; mp.connecting = false;
@@ -8861,7 +8958,7 @@
     armConnectTimeout();
     connectWs(function (ws) {
       if (!ws) { pendingFailed(); return; }
-      mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice });
+      mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice, raceMode: raceMode });
     });
   }
   function joinRoom(rawCode) {
@@ -8945,6 +9042,7 @@
       mp.players = msg.players || [];
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
+      if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
       mp.pending = null; mp.reconnectDeadline = 0; mp.reconnectDelay = 1000;
       if (mp.connectTimer) clearTimeout(mp.connectTimer);
       setConnecting(false);
@@ -8969,6 +9067,7 @@
       mp.players = msg.players || [];
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
+      if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
       var me2 = myPlayer();
       if (me2) { mp.isHost = !!me2.host; syncMyCast(me2.castIdx); }
       renderLobby();
@@ -9003,6 +9102,7 @@
     } else if (msg.t === "start") {
       lobbyStatus("Largando…");
       var grid = msg.grid || [];
+      if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
       var raceWeather = resolveWeather(msg.weather || mp.weather);
       var wait = typeof msg.startInMs === "number" ? msg.startInMs : 0;
       setTimeout(function () { if (mp.active) beginMpRace(grid, raceWeather); }, wait);
@@ -9040,11 +9140,13 @@
     } else if (msg.t === "confirmStart") {
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
+      if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
       showAskStart(msg.humanos, msg.roomSize, msg.bots);
     } else if (msg.t === "hostChanged") {
       mp.players = msg.players || mp.players;
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
       if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
+      if (typeof msg.raceMode === "string") syncRoomMode(msg.raceMode);
       var wasHost = mp.isHost;
       mp.isHost = msg.hostId === mp.myId;
       if (mp.isHost && !wasHost) {
@@ -9195,7 +9297,7 @@
       return;
     }
     ensureAudio();
-    if (connected < mp.roomSize) { showAskStart(connected); return; }
+    if (connected < mp.roomSize && mp.raceMode !== "equipes") { showAskStart(connected); return; }
     hideAskStart();
     // sala cheia no tamanho escolhido: larga direto, sem pergunta.
     // O servidor monta o grid e avisa todos ao mesmo tempo.
@@ -9205,6 +9307,7 @@
   function beginMpRace(grid, raceWeather) {
     if (!grid.length) return;
     mp.racing = true;
+    raceMode = mp.raceMode;
     mode = 1; gameMode = "amigos"; amigosMode = 1; pickTurn = 0;
     document.body.classList.add("mode1");
     document.body.classList.remove("mode2");
@@ -9310,6 +9413,11 @@
     toast("Você saiu da sala", "#ffe9a8");
   });
   lobbyEl("btn-lobby-start").addEventListener("click", hostStartRace);
+  lobbyEl("lobby-mode-select").addEventListener("change", function () {
+    if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
+    var chosen = raceModeFromValue(this.value); syncRoomMode(chosen); mpSend({ t: "raceMode", raceMode: chosen });
+    lobbyStatus(chosen === "equipes" ? "Equipes 3x3: sala forçada para 6; vagas serão bots." : "Modo Individual selecionado.");
+  });
   lobbyEl("lobby-size-select").addEventListener("change", function () {
     if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
     mpSend({ t: "roomSize", size: Number(this.value) });
