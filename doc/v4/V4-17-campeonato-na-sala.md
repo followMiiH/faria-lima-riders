@@ -20,3 +20,7 @@ Status: implementada em 2026-12-23, ideia aprovada pela Michele
 ## Testes
 - Novo `v4/testes/campeonato.test.js` (na suíte `npm test` da V4): seletores/padrões/tabela de pontos; funções puras de pontos, acúmulo em 3 corridas, campeão, empate/co-campeões e soma por time; servidor real com criação, convidado sem poder mudar, valor inválido, acúmulo e transmissão igual para todos, resultado repetido idempotente, mesmos bots na corrida seguinte, sair no meio sem travar e mantendo pontos, humano novo zerado, final do campeonato, novo campeonato zerado, revanche comum com campeonato desligado e equipes com times preservados.
 - Roteiro de `doc/testes-regressivos.md` completo; site publicado conferido visualmente num campeonato curto; validação com amigos no celular.
+
+## Publicação
+- Publicada em 2026-12-23 (PR #22, merge na `main`); site da V4 conferido com HTTP 200, `/healthz` ok e o código novo no ar. Campeonato curto de 3 corridas conferido visualmente de ponta a ponta (seletor, tabela de pontos, grid, classificação acumulada entre corridas, botão de próxima corrida e campeão com classificação final).
+- Pendente: validação com amigos em celulares reais (campeonato na sala, sair no meio e equipes com campeonato).
