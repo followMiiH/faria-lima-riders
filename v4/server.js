@@ -12,6 +12,11 @@ const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CLIMAS = ['ensolarado', 'chuva', 'entardecer', 'noite'];
 const CLIMAS_ESCOLHA = ['ensolarado', 'chuva', 'entardecer', 'noite', 'aleatorio'];
 const MODOS_CORRIDA = ['individual', 'equipes'];
+// V4-17 campeonato na sala: 0 = corrida única (padrão), 3 ou 5
+// corridas com pontos por posição acumulados pelo servidor.
+const PONTOS_CAMPEONATO = [10, 8, 6, 4, 2, 1];
+function campeonatoValido(v) { return v === 0 || v === 3 || v === 5; }
+function fotoCampeonato(sala) { return sala.champ ? JSON.parse(JSON.stringify(sala.champ)) : null; }
 function modoValido(v) { return typeof v === 'string' && MODOS_CORRIDA.includes(v); }
 function timesDaOrdem(jogadores, modo, total = jogadores.length) {
   if (modo !== 'equipes') return jogadores.map(() => null);
@@ -57,23 +62,23 @@ function criarServidor(opcoes = {}) {
   const salas = new Map();
   const sockets = new Set();
 
-  function jogadoresDaSala(sala) { const ativos = sala.jogadores.filter(j => !j.removido); const times = timesDaOrdem(ativos, sala.raceMode); return ativos.map((j, i) => ({ id: j.id, castIdx: j.castIdx, host: j.host, team: times[i], connected: !!j.connected })); }
+  function jogadoresDaSala(sala) { const ativos = sala.jogadores.filter(j => !j.removido); const times = timesDaOrdem(ativos, sala.raceMode); return ativos.map((j, i) => { const reg = sala.champ && sala.champ.entries[j.id]; return { id: j.id, castIdx: j.castIdx, host: j.host, team: reg && (reg.team === 0 || reg.team === 1) ? reg.team : times[i], connected: !!j.connected }; }); }
   // V2-03: quem cria a sala escolhe quantos jogadores ela terá (2 a 6,
   // padrão 6). O tamanho é o total da corrida e o teto de humanos; nunca
   // passa do limite do ambiente (6 no publicado; a env da V2-02 só existe
   // para o teste de performance, e lá o padrão acompanha o limite).
-  function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, roomSize: sala.tamanho, weather: sala.weather, raceMode: sala.raceMode, players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
-  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], tamanho: limiteJogadores, weather: 'ensolarado', raceWeather: 'ensolarado', raceMode: 'individual', correndo: false, cans: new Set(), rockets: new Set(), itemEvents: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
+  function enviarLobby(sala) { const msg = { t: 'lobby', code: sala.code, roomSize: sala.tamanho, weather: sala.weather, raceMode: sala.raceMode, championship: sala.championship, champ: fotoCampeonato(sala), players: jogadoresDaSala(sala) }; sala.jogadores.forEach(j => j.connected && enviar(j.ws, msg)); }
+  function criarSala() { let code; do { code = Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join(''); } while (salas.has(code)); const sala = { code, jogadores: [], tamanho: limiteJogadores, weather: 'ensolarado', raceWeather: 'ensolarado', raceMode: 'individual', championship: 0, champ: null, champRace: 0, correndo: false, cans: new Set(), rockets: new Set(), itemEvents: new Set(), created: Date.now() }; salas.set(code, sala); return sala; }
   function presentes(sala) { return sala.jogadores.filter(j => !j.removido).length; }
   function escolherCast(sala, pedido) { const usados = new Set(sala.jogadores.filter(j => !j.removido).map(j => j.castIdx)); if (castValido(pedido) && !usados.has(pedido)) return { idx: pedido, atribuido: false }; for (let i = 0; i < 20; i++) if (!usados.has(i)) return { idx: i, atribuido: true }; return { idx: 0, atribuido: true }; }
-  function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, roomSize: j.sala.tamanho, weather: j.sala.weather, raceMode: j.sala.raceMode, isHost: j.host, players: jogadoresDaSala(j.sala) }); }
+  function welcome(j, ws) { enviar(ws, { t: 'welcome', myId: j.id, token: j.token, code: j.sala.code, roomSize: j.sala.tamanho, weather: j.sala.weather, raceMode: j.sala.raceMode, championship: j.sala.championship, champ: fotoCampeonato(j.sala), isHost: j.host, players: jogadoresDaSala(j.sala) }); }
   function notificar(ws, msg) { enviar(ws, { t: 'notice', msg }); }
   function remover(j, definitiva = true) {
     const sala = j.sala; if (j.timer) clearTimeout(j.timer); j.timer = null;
     if (!definitiva) { j.connected = false; j.ws = null; enviarLobby(sala); return; }
     j.removido = true; j.connected = false; j.ws = null; const eraHost = j.host; sala.jogadores = sala.jogadores.filter(x => x !== j); if (sala.terminaram) sala.terminaram.delete(j.id); verificarFim(sala);
     sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'left', id: j.id }));
-    if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, roomSize: sala.tamanho, weather: sala.weather, raceMode: sala.raceMode, players: jogadoresDaSala(sala) })); } }
+    if (eraHost) { const novo = sala.jogadores.find(x => x.connected); if (novo) { novo.host = true; sala.hostId = novo.id; sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'hostChanged', hostId: novo.id, roomSize: sala.tamanho, weather: sala.weather, raceMode: sala.raceMode, championship: sala.championship, champ: fotoCampeonato(sala), players: jogadoresDaSala(sala) })); } }
     if (!sala.jogadores.length) salas.delete(sala.code); else enviarLobby(sala);
   }
   function verificarFim(sala) { if (!sala.correndo || !sala.grid) return; const humanos = sala.grid.filter(g => g.kind === 'human').map(g => g.id).filter(id => sala.jogadores.some(x => x.id === id && x.connected)); if (humanos.length && humanos.every(id => sala.terminaram.has(id))) { sala.correndo = false; sala.cans.clear(); sala.rockets.clear(); sala.itemEvents.clear(); sala.terminaram.clear(); } }
@@ -83,12 +88,12 @@ function criarServidor(opcoes = {}) {
   function aceitar(ws, dados) {
     if (dados.t !== 'rejoin' && dados.t !== 'create' && dados.t !== 'join') { notificar(ws, 'Ação inválida para uma conexão sem sala.'); return; }
     if (dados.t === 'create') {
-      const sala = criarSala(); if (climaValido(dados.weather)) sala.weather = dados.weather; if (modoValido(dados.raceMode)) { sala.raceMode = dados.raceMode; if (sala.raceMode === 'equipes') sala.tamanho = 6; } const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: true, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); return;
+      const sala = criarSala(); if (climaValido(dados.weather)) sala.weather = dados.weather; if (modoValido(dados.raceMode)) { sala.raceMode = dados.raceMode; if (sala.raceMode === 'equipes') sala.tamanho = 6; } if (campeonatoValido(dados.championship)) sala.championship = dados.championship; const escolha = escolherCast(sala, dados.castIdx); const j = { id: idAleatorio('p'), token: tokenAleatorio(), castIdx: escolha.idx, host: true, connected: true, ws, sala, removido: false }; sala.jogadores.push(j); ws.jogador = j; welcome(j, ws); if (escolha.atribuido) enviar(ws, { t: 'castAssigned', castIdx: j.castIdx, msg: 'O personagem solicitado estava ocupado ou inválido; um personagem livre foi atribuído.' }); return;
     }
     if (dados.t === 'rejoin') {
       const sala = salas.get(String(dados.code || '').toUpperCase()); const j = sala && sala.jogadores.find(x => x.token === dados.token && !x.removido);
       if (!j || j.connected) { enviar(ws, { t: 'reject', msg: 'Reconexão inválida ou expirada.' }); return; }
-      j.connected = true; j.ws = ws; if (j.timer) clearTimeout(j.timer); j.timer = null; ws.jogador = j; if (!sala.jogadores.some(x => x.host)) { j.host = true; sala.hostId = j.id; } welcome(j, ws); enviarLobby(sala); if (sala.correndo && sala.grid && sala.grid.some(g => g.id === j.id)) enviar(ws, { t: 'start', seed: sala.seed, grid: sala.grid, weather: sala.raceWeather || resolverClima(sala.weather), raceMode: sala.raceMode, startInMs: 0 }); return;
+      j.connected = true; j.ws = ws; if (j.timer) clearTimeout(j.timer); j.timer = null; ws.jogador = j; if (!sala.jogadores.some(x => x.host)) { j.host = true; sala.hostId = j.id; } welcome(j, ws); enviarLobby(sala); if (sala.correndo && sala.grid && sala.grid.some(g => g.id === j.id)) enviar(ws, { t: 'start', seed: sala.seed, grid: sala.grid, weather: sala.raceWeather || resolverClima(sala.weather), raceMode: sala.raceMode, championship: sala.championship, champ: fotoCampeonato(sala), champRace: sala.champRace || 0, champTotal: sala.championship, startInMs: 0 }); return;
     }
     const sala = dados.t === 'join' && salas.get(String(dados.code || '').toUpperCase());
     if (!sala) { enviar(ws, { t: 'reject', msg: 'Sala inexistente.' }); return; }
@@ -112,6 +117,7 @@ function criarServidor(opcoes = {}) {
     if (!j.host) return notificar(ws, 'Somente o anfitrião pode mudar o modo da corrida.');
     if (sala.correndo) return notificar(ws, 'A corrida já começou; o modo só muda no lobby.');
     if (!modoValido(dados.raceMode)) return notificar(ws, 'Modo de corrida inválido.');
+    if (sala.champ && !sala.champ.finished && dados.raceMode !== sala.raceMode) return notificar(ws, 'O modo não muda durante um campeonato em andamento; termine o campeonato ou desligue-o no lobby.');
     sala.raceMode = dados.raceMode; if (sala.raceMode === 'equipes') sala.tamanho = 6; enviarLobby(sala);
   }
   function mudarClima(j, ws, dados) {
@@ -120,6 +126,40 @@ function criarServidor(opcoes = {}) {
     if (sala.correndo) return notificar(ws, 'A corrida já começou; o clima só muda no lobby.');
     if (!climaValido(dados.weather)) return notificar(ws, 'Clima inválido.');
     sala.weather = dados.weather; enviarLobby(sala);
+  }
+  function mudarCampeonato(j, ws, dados) {
+    const sala = j.sala;
+    if (!j.host) return notificar(ws, 'Somente o anfitrião pode mudar o campeonato da sala.');
+    if (sala.correndo) return notificar(ws, 'A corrida já começou; o campeonato só muda no lobby.');
+    if (!campeonatoValido(dados.championship)) return notificar(ws, 'Campeonato inválido: escolha corrida única, 3 ou 5 corridas.');
+    if (dados.championship !== sala.championship) { sala.championship = dados.championship; sala.champ = null; sala.champRace = 0; }
+    enviarLobby(sala);
+  }
+  // Resultado de uma corrida do campeonato, reportado pelo
+  // anfitrião: o servidor acumula os pontos e transmite a
+  // classificação igual para todos. Repetido ou fora de ordem é
+  // ignorado (idempotente); quem saiu no meio continua na tabela
+  // com os pontos que tinha e não trava as próximas corridas.
+  function resultadoCampeonato(j, ws, dados) {
+    const sala = j.sala;
+    if (!j.host || !sala.champ || sala.champ.finished) return;
+    if (dados.race !== sala.champ.completed + 1) return;
+    if (!Array.isArray(dados.order) || !sala.grid) return;
+    const ids = dados.order.map(String);
+    const gridIds = sala.grid.map(g => g.id);
+    if (ids.length !== gridIds.length || new Set(ids).size !== ids.length) return;
+    if (!ids.every(id => gridIds.includes(id))) return;
+    ids.forEach((id, i) => {
+      const g = sala.grid.find(x => x.id === id);
+      const e = sala.champ.entries[id] || (sala.champ.entries[id] = { id, castIdx: g.castIdx, kind: g.kind, team: g.team, points: 0, wins: 0, races: 0, lastPoints: 0, lastPosition: 0 });
+      e.castIdx = g.castIdx; e.kind = g.kind; e.team = g.team;
+      e.lastPosition = i + 1; e.lastPoints = PONTOS_CAMPEONATO[i] || 0;
+      e.points += e.lastPoints; e.races += 1; if (i === 0) e.wins += 1;
+    });
+    sala.champ.completed += 1;
+    sala.champ.finished = sala.champ.completed >= sala.champ.total;
+    const msg = { t: 'championship', championship: sala.championship, champ: fotoCampeonato(sala) };
+    sala.jogadores.forEach(x => x.connected && enviar(x.ws, msg));
   }
   function iniciar(j, ws, dados = {}) {
     const sala = j.sala; if (!j.host) return notificar(ws, 'Somente o anfitrião pode iniciar a corrida.'); const humanos = sala.jogadores.filter(x => x.connected && !x.removido); if (humanos.length < 2) return notificar(ws, 'É preciso haver pelo menos 2 jogadores conectados para iniciar.');
@@ -130,9 +170,29 @@ function criarServidor(opcoes = {}) {
     if (humanos.length < sala.tamanho) {
       if (dados.fill === 'bots') totalGrid = sala.tamanho;
       else if (dados.fill === 'adjust' && sala.raceMode !== 'equipes') sala.tamanho = Math.max(humanos.length, Math.min(sala.tamanho, presentes(sala)));
-      else if (sala.raceMode !== 'equipes') return enviar(ws, { t: 'confirmStart', humanos: humanos.length, roomSize: sala.tamanho, bots: sala.tamanho - humanos.length, weather: sala.weather, raceMode: sala.raceMode });
+      else if (sala.raceMode !== 'equipes') return enviar(ws, { t: 'confirmStart', humanos: humanos.length, roomSize: sala.tamanho, bots: sala.tamanho - humanos.length, weather: sala.weather, raceMode: sala.raceMode, championship: sala.championship, champ: fotoCampeonato(sala) });
     }
-    const seed = semente(); const rng = mulberry32(seed); const weather = resolverClima(sala.weather, rng); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng); const usados = new Set(humanos.map(x => x.castIdx)); const grid = humanos.map((x, i) => ({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: sala.raceMode === 'equipes' ? i % 2 : null })); const pool = embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c)), rng); for (const c of pool) { if (grid.length >= totalGrid) break; grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: sala.raceMode === 'equipes' ? (grid.filter(g => g.team === 0).length < 3 ? 0 : 1) : null }); } sala.correndo = true; sala.cans.clear(); sala.rockets.clear(); sala.itemEvents.clear(); sala.grid = grid; sala.seed = seed; sala.raceWeather = weather; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, weather, raceMode: sala.raceMode, startInMs: 400 }));
+    const seed = semente(); const rng = mulberry32(seed); const weather = resolverClima(sala.weather, rng); const slots = embaralhar(Array.from({ length: totalGrid }, (_, i) => ({ x: i % 2 ? 0.65 : -0.65, dist: -2 - 3.5 * Math.floor(i / 2) })), rng);
+    // V4-17: campeonato novo quando não há um em andamento (ou o
+    // anterior terminou); nas corridas seguintes os mesmos bots e
+    // os times registrados voltam ao grid, para os pontos
+    // acumularem nos mesmos corredores. Humano novo entra com 0.
+    let champRace = 0;
+    if (sala.championship > 0) {
+      if (!sala.champ || sala.champ.finished || sala.champ.total !== sala.championship) sala.champ = { total: sala.championship, completed: 0, finished: false, entries: {} };
+      champRace = sala.champ.completed + 1;
+    } else sala.champ = null;
+    sala.champRace = champRace;
+    const registro = id => (sala.champ && sala.champ.entries[id]) || null;
+    const timeBalanceado = grid => (grid.filter(g => g.team === 0).length <= grid.filter(g => g.team === 1).length ? 0 : 1);
+    const usados = new Set(humanos.map(x => x.castIdx));
+    const grid = [];
+    humanos.forEach((x, i) => { const reg = registro(x.id); grid.push({ id: x.id, castIdx: x.castIdx, kind: 'human', slot: slots[i], skill: 1, team: sala.raceMode === 'equipes' ? (reg && (reg.team === 0 || reg.team === 1) ? reg.team : (sala.champ && sala.champ.completed > 0 ? timeBalanceado(grid) : i % 2)) : null }); });
+    const botsAnteriores = sala.champ ? Object.values(sala.champ.entries).filter(e => e.kind === 'ai' && !usados.has(e.castIdx)).map(e => e.castIdx) : [];
+    const pool = [...botsAnteriores, ...embaralhar(Array.from({ length: 20 }, (_, c) => c).filter(c => !usados.has(c) && !botsAnteriores.includes(c)), rng)];
+    for (const c of pool) { if (grid.length >= totalGrid) break; const reg = registro(`ai-${c}`); grid.push({ id: `ai-${c}`, castIdx: c, kind: 'ai', slot: slots[grid.length], skill: 0.965 + rng() * 0.045, team: sala.raceMode === 'equipes' ? (reg && (reg.team === 0 || reg.team === 1) ? reg.team : (grid.filter(g => g.team === 0).length < 3 ? 0 : 1)) : null }); }
+    if (sala.champ) grid.forEach(g => { const e = sala.champ.entries[g.id] || (sala.champ.entries[g.id] = { id: g.id, castIdx: g.castIdx, kind: g.kind, team: g.team, points: 0, wins: 0, races: 0, lastPoints: 0, lastPosition: 0 }); e.castIdx = g.castIdx; e.kind = g.kind; e.team = g.team; });
+    sala.correndo = true; sala.cans.clear(); sala.rockets.clear(); sala.itemEvents.clear(); sala.grid = grid; sala.seed = seed; sala.raceWeather = weather; sala.terminaram = new Set(); sala.jogadores.forEach(x => x.connected && enviar(x.ws, { t: 'start', seed, grid, weather, raceMode: sala.raceMode, championship: sala.championship, champ: fotoCampeonato(sala), champRace, champTotal: sala.championship, startInMs: 400 }));
   }
   function mensagem(ws, dados) {
     const j = ws.jogador; if (!j) return aceitar(ws, dados); const sala = j.sala;
@@ -140,6 +200,8 @@ function criarServidor(opcoes = {}) {
     if (dados.t === 'roomSize') return mudarTamanho(j, ws, dados);
     if (dados.t === 'weather') return mudarClima(j, ws, dados);
     if (dados.t === 'raceMode') return mudarModo(j, ws, dados);
+    if (dados.t === 'championship') return mudarCampeonato(j, ws, dados);
+    if (dados.t === 'champResult') return resultadoCampeonato(j, ws, dados);
     if (dados.t === 'startCancel') { if (!j.host) return notificar(ws, 'Somente o anfitrião decide a largada.'); if (!sala.correndo) enviarLobby(sala); return; }
     if (dados.t === 'start') return sala.correndo ? undefined : iniciar(j, ws, dados);
     if (dados.t === 'state' && sala.correndo) { if (!dados.s || typeof dados.s !== 'object') return; const s = { ...dados.s, id: j.id }; if (Object.entries(s).some(([k, v]) => k !== 'id' && typeof v === 'number' && !Number.isFinite(v))) return; const agora = Date.now(); if (agora - (ws.janelaState || 0) >= 1000) { ws.janelaState = agora; ws.contagem = 0; } if (++ws.contagem > 40) return; enviarParaOutros(sala, j, { t: 'states', list: [s] }); return; }
