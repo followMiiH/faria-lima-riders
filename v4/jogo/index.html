@@ -78,6 +78,8 @@
   #lights i.red { background: #ff3b30; box-shadow: 0 0 26px rgba(255,59,48,.85); }
   #lights i.green { background: #35d461; box-shadow: 0 0 30px rgba(53,212,97,.9); }
   #count-num { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: clamp(4rem,15vw,8.5rem); line-height: .9; color: #fff; text-shadow: 0 6px 0 #c62b1c, 0 16px 44px rgba(0,0,0,.55); }
+  #weather-warn { padding: .42rem 1rem; border-radius: 999px; background: rgba(13,26,46,.88); border: 2px solid #72c8ff; color: #e6f5ff; font-weight: 800; font-size: clamp(.85rem,3.2vw,1.05rem); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: 90vw; }
+  #weather-warn.hidden { display: none; }
 
   /* touch */
   #touch { position: absolute; inset: auto 0 0 0; z-index: 6; display: none; justify-content: space-between; padding: 0 .8rem calc(.8rem + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); pointer-events: none; }
@@ -525,6 +527,7 @@
     min-height: 48px; border-radius: 12px; border: 2px solid #3a4a61; background: #101c2e;
     color: #f5f7fa; padding: .35rem .7rem; font: inherit; font-size: .92rem; font-weight: 800; min-width: 0; width: 100%;
   }
+  .lobby-select:disabled { opacity: .65; cursor: not-allowed; }
   .lobby-ask { display: grid; gap: .55rem; margin: .8rem 0; background: #182233; border: 2px solid #ffc627; border-radius: 13px; padding: .8rem; }
   .lobby-ask p { margin: 0; font-weight: 800; line-height: 1.45; }
   .lobby-status { min-height: 1.3em; margin: .55rem 0 0; color: #cfe0f4; font-size: .87rem; font-weight: 700; line-height: 1.45; }
@@ -635,6 +638,7 @@
     #lights { padding: .42rem .6rem; gap: .45rem; }
     #lights i { width: clamp(24px, 8cqh, 38px); height: clamp(24px, 8cqh, 38px); }
     #count-num { font-size: clamp(3rem, 20cqh, 5.5rem); }
+    #weather-warn { font-size: clamp(.76rem, 4.5cqh, .95rem); padding: .3rem .8rem; max-width: 90cqw; }
     #draw-panel { top: .5rem; width: min(680px, 72cqw); padding: .45rem .6rem .55rem; }
     #draw-panel h2 { font-size: .9rem; margin-bottom: .35rem; }
     #draw-grid { grid-template-columns: repeat(6, 1fr); gap: .35rem; }
@@ -682,6 +686,7 @@
     <div id="countdown" aria-hidden="true">
       <div id="lights"><i></i><i></i><i></i></div>
       <div id="count-num">3</div>
+      <div id="weather-warn" class="hidden" role="status"></div>
     </div>
 
     <div id="draw-panel" aria-live="polite" aria-label="Grid de largada sorteado">
@@ -761,6 +766,16 @@
               <option value="paisagem">Paisagem</option>
             </select>
           </div>
+            <div class="control-mode">
+            <label class="control-mode-label" for="weather-select">Clima:</label>
+            <select class="control-mode-select" id="weather-select" aria-label="Clima da corrida">
+              <option value="ensolarado" selected>Ensolarado</option>
+              <option value="chuva">Chuva</option>
+              <option value="entardecer">Entardecer</option>
+              <option value="noite">Noite</option>
+              <option value="aleatorio">Aleatório</option>
+            </select>
+          </div>
           </div>
           <p class="tilt-warning hidden" id="tilt-warning" role="alert"></p>
           <div class="home-secondary">
@@ -817,6 +832,7 @@
           <li><b>Com amigos (online):</b> toque em <b>Jogar com seus amigos</b>, crie uma sala e mande o link de convite (ou o código, para digitar na sala). Quem cria a sala escolhe quantos jogadores ela terá, de <b>2 a 6</b>. Se na hora de largar faltar gente, o jogo pergunta ao anfitrião: <b>completar com bots</b> ou <b>ajustar</b> para correr só com os amigos presentes. Todos largam juntos, na mesma pista, e as latas não somem: cada um pega a sua, com mais energia para quem está atrás.</li>
           <li><b>Direção do seu jeito:</b> na tela inicial, em <b>Direção</b>, escolha <b>Setinhas</b> (botões na tela — é o padrão) ou <b>Inclinar o celular</b>: incline o aparelho para a esquerda ou para a direita para virar, como nos joguinhos de corrida. No modo inclinar, a posição em que você segura o celular ao largar é o neutro; inclinar mais vira mais, até a virada máxima. As setinhas somem da tela, mas pulo, turbo e freio/drift continuam nos botões. A escolha fica salva neste aparelho; se o sensor não estiver disponível ou a permissão for negada, o jogo avisa e volta para as setinhas.</li>
           <li><b>Tela do seu jeito:</b> na tela inicial, em <b>Tela</b>, escolha <b>Retrato</b> (celular em pé — é o padrão) ou <b>Paisagem</b> (celular deitado). Em Paisagem o próprio jogo se apresenta deitado, mesmo que você esteja segurando o celular em pé ou com a rotação do aparelho travada — é só virar o celular para acompanhar — e o jogo entra em <b>tela cheia</b> (se o navegador não permitir, segue deitado do mesmo jeito). Voltar para Retrato sai da tela cheia. Combina com setinhas e com inclinar o celular, e a escolha fica salva neste aparelho. No computador, Paisagem só adapta o layout à janela larga.</li>
+          <li><b>Clima do seu jeito:</b> na tela inicial, em <b>Clima</b>, escolha <b>Ensolarado</b> (padrão), <b>Chuva</b> (pista molhada e escorregadia, com mais derrapagem e frenagem mais longa — e aviso antes da largada), <b>Entardecer</b>, <b>Noite</b> ou <b>Aleatório</b> (sorteia um dos quatro a cada largada). Na sala online, quem hospeda escolhe o clima para todos.</li>
           <li>No celular: botões na tela e aceleração automática.</li>
         </ul>
         <div class="controls-grid">
@@ -887,6 +903,16 @@
               <option value="4">4 jogadores</option>
               <option value="5">5 jogadores</option>
               <option value="6" selected>6 jogadores</option>
+            </select>
+          </div>
+          <div class="lobby-cast-row">
+            <label for="lobby-weather-select">Clima</label>
+            <select class="lobby-select" id="lobby-weather-select" aria-label="Clima da corrida (só o anfitrião escolhe)">
+              <option value="ensolarado" selected>Ensolarado</option>
+              <option value="chuva">Chuva</option>
+              <option value="entardecer">Entardecer</option>
+              <option value="noite">Noite</option>
+              <option value="aleatorio">Aleatório</option>
             </select>
           </div>
           <div class="lobby-ask hidden" id="lobby-ask" role="alertdialog" aria-label="Falta gente na sala: completar com bots ou ajustar?">
@@ -1890,7 +1916,167 @@
     mixHexCache[ck] = out;
     return out;
   }
-  function fogT(dz) { return clamp((dz - 55) / 175, 0, 1) * 0.52; }
+  /* ===== clima opcional (V4-15, padrão: ensolarado) =====
+     Funções puras primeiro (testáveis fora do navegador). Nos climas
+     secos (ensolarado, entardecer, noite) a física é exatamente a
+     original. Só na chuva entram os valores de RAIN_PHYSICS — iguais
+     para humano e IA, sem alterar colisão. */
+  var WEATHER_LIST = ["ensolarado", "chuva", "entardecer", "noite"];
+  var WEATHER_CHOICES = ["ensolarado", "chuva", "entardecer", "noite", "aleatorio"];
+  var WEATHER_LABELS = {
+    ensolarado: "Ensolarado",
+    chuva: "Chuva",
+    entardecer: "Entardecer",
+    noite: "Noite",
+    aleatorio: "Aleatório"
+  };
+  var RAIN_PHYSICS = {
+    latAccel: 5.8,          // resposta lateral com inércia/deslize (1/s)
+    latFriction: 3.1,       // decaimento lateral ao soltar direção (1/s)
+    driftLatMult: 1.72,     // derrapagem lateral no drift (seco: 1.5)
+    driftFriction: 2.2,     // mais deslize ao soltar no drift (1/s)
+    brakeDecel: 6.4,        // frenagem mais longa (seco: 9.5 m/s²)
+    coastDecel: 1.9,        // embalo mais longo ao soltar (seco: 2.4 m/s²)
+    curvePushMult: 1.24     // mais saída de frente nas curvas (seco: 1.0)
+  };
+  var WEATHER_PALETTES = {
+    ensolarado: {
+      bg: "#79c7e8",
+      fogColor: "#d9e7ea", fogMax: 0.52,
+      skyStops: ["#6fa9cf", "#9cc6dd", "#d3e6e4", "#e9ecdc"],
+      skyTexAlpha: 0.9,
+      hazeColor: "217,231,234", hazeAlpha: 0.3,
+      skyFadeTop: "rgba(217,231,234,0)", skyFadeBottom: "rgba(233,236,220,.88)",
+      cloudColor: "rgba(255,255,255,.36)",
+      sun: { x: 0.82, y: 0.1, r: 0.42, c0: "rgba(255,248,220,.75)", c1: "rgba(255,240,200,.28)", disc: false },
+      overlayTop: "rgba(255,214,140,.12)", overlayTopEnd: "rgba(255,214,140,0)",
+      vin: "rgba(10,18,28,.27)",
+      sheenColor: "rgba(255,236,205,", sheenAlpha: 0.085,
+      archGlass: ["rgba(138,178,196,.8)", "rgba(104,148,170,.8)", "rgba(84,124,150,.8)"],
+      archEdge: "rgba(52,76,96,.85)",
+      trackBase: "#bf4430", asphalt: "#42474f", grass: "#5f9a4b",
+      hedgeSide: "#3f723c", hedgeTop: "#4d8547",
+      sidewalk: "#b0a99b", outerGround: "#7e9077",
+      curb: "#c2bba9", laneCurb: "#c6bfae",
+      islandSideA: "#a8a28e", islandSideB: "#98927c",
+      crossIsland: "#bcb4a0", crossIslandSide: "#9d9684", crossRamp: "#c9c1ad",
+      borderAlpha: 0.92, centerAlpha: 0.88,
+      lampOn: false, stars: false, moon: false, rain: false, wetRoad: false, nightWindows: false
+    },
+    chuva: {
+      bg: "#566473",
+      fogColor: "#8996a5", fogMax: 0.6,
+      skyStops: ["#3c4856", "#586675", "#7a8896", "#96a2ae"],
+      skyTexAlpha: 0.22,
+      hazeColor: "137,150,165", hazeAlpha: 0.36,
+      skyFadeTop: "rgba(137,150,165,0)", skyFadeBottom: "rgba(150,162,174,.88)",
+      cloudColor: "rgba(56,68,82,.5)",
+      sun: null,
+      overlayTop: "rgba(128,150,174,.14)", overlayTopEnd: "rgba(128,150,174,0)",
+      vin: "rgba(14,22,34,.32)",
+      sheenColor: "rgba(216,234,252,", sheenAlpha: 0.24,
+      archGlass: ["rgba(92,108,126,.86)", "rgba(68,84,102,.86)", "rgba(52,66,82,.86)"],
+      archEdge: "rgba(32,42,54,.9)",
+      trackBase: "#9f392c", asphalt: "#30363f", grass: "#497b3e",
+      hedgeSide: "#315b30", hedgeTop: "#3c6c39",
+      sidewalk: "#8e8c88", outerGround: "#5d6e5c",
+      curb: "#9b9a95", laneCurb: "#9e9d96",
+      islandSideA: "#85847e", islandSideB: "#76756f",
+      crossIsland: "#979690", crossIslandSide: "#7c7b75", crossRamp: "#a2a19a",
+      borderAlpha: 0.94, centerAlpha: 0.92,
+      lampOn: false, stars: false, moon: false, rain: true, wetRoad: true, nightWindows: false
+    },
+    entardecer: {
+      bg: "#c76c47",
+      fogColor: "#e8ab80", fogMax: 0.56,
+      skyStops: ["#3c3f6e", "#9b5362", "#e2884f", "#ffd088"],
+      skyTexAlpha: 0.22,
+      hazeColor: "238,164,116", hazeAlpha: 0.36,
+      skyFadeTop: "rgba(232,148,98,0)", skyFadeBottom: "rgba(255,204,136,.84)",
+      cloudColor: "rgba(255,196,138,.44)",
+      sun: { x: 0.72, y: 0.34, r: 0.48, c0: "rgba(255,244,196,.95)", c1: "rgba(255,148,68,.42)", disc: true, discR: 0.052, discColor: "rgba(255,236,176,.94)" },
+      overlayTop: "rgba(255,148,72,.2)", overlayTopEnd: "rgba(255,148,72,0)",
+      vin: "rgba(44,20,26,.28)",
+      sheenColor: "rgba(255,204,132,", sheenAlpha: 0.16,
+      archGlass: ["rgba(176,128,118,.86)", "rgba(124,86,96,.86)", "rgba(78,56,76,.86)"],
+      archEdge: "rgba(52,32,48,.88)",
+      trackBase: "#b8442e", asphalt: "#403c42", grass: "#638a42",
+      hedgeSide: "#3d6134", hedgeTop: "#4f773d",
+      sidewalk: "#b39986", outerGround: "#7b785c",
+      curb: "#c2a892", laneCurb: "#c6ac96",
+      islandSideA: "#a8917c", islandSideB: "#967e6a",
+      crossIsland: "#ba9f89", crossIslandSide: "#987f6b", crossRamp: "#c8ae96",
+      borderAlpha: 0.92, centerAlpha: 0.9,
+      lampOn: false, stars: false, moon: false, rain: false, wetRoad: false, nightWindows: false
+    },
+    noite: {
+      bg: "#132038",
+      fogColor: "#263959", fogMax: 0.46,
+      skyStops: ["#0b1426", "#162642", "#22385c", "#324e7a"],
+      skyTexAlpha: 0,
+      hazeColor: "48,74,116", hazeAlpha: 0.28,
+      skyFadeTop: "rgba(34,56,92,0)", skyFadeBottom: "rgba(50,78,122,.82)",
+      cloudColor: "rgba(86,112,152,.22)",
+      sun: null,
+      overlayTop: "rgba(22,40,74,.14)", overlayTopEnd: "rgba(22,40,74,0)",
+      vin: "rgba(6,10,20,.26)",
+      sheenColor: "rgba(255,222,150,", sheenAlpha: 0.13,
+      archGlass: ["rgba(68,96,136,.92)", "rgba(44,68,104,.92)", "rgba(30,48,76,.92)"],
+      archEdge: "rgba(18,28,46,.95)",
+      trackBase: "#9e3c2f", asphalt: "#2b323f", grass: "#3a623c",
+      hedgeSide: "#26462b", hedgeTop: "#2f5434",
+      sidewalk: "#6c7078", outerGround: "#3b4c46",
+      curb: "#7f828a", laneCurb: "#868a92",
+      islandSideA: "#6e7178", islandSideB: "#5c6068",
+      crossIsland: "#777a82", crossIslandSide: "#62656e", crossRamp: "#84878f",
+      borderAlpha: 0.96, centerAlpha: 0.95,
+      lampOn: true, stars: true, moon: true, rain: false, wetRoad: false, nightWindows: true
+    }
+  };
+  function weatherChoiceFromValue(value) {
+    return WEATHER_CHOICES.indexOf(value) >= 0 ? value : "ensolarado";
+  }
+  function resolveWeather(choice, rng) {
+    if (choice === "aleatorio") {
+      var r = rng ? rng() : Math.random();
+      return WEATHER_LIST[Math.floor(r * WEATHER_LIST.length)];
+    }
+    return WEATHER_LIST.indexOf(choice) >= 0 ? choice : "ensolarado";
+  }
+  function stepLateralMotion(x, latVel, steer, latSpeed, dt, wet, drifting) {
+    if (!wet) {
+      return { x: x + steer * latSpeed * dt, latVel: steer * latSpeed };
+    }
+    var target = steer * latSpeed;
+    var rate = Math.abs(steer) > 0.01
+      ? RAIN_PHYSICS.latAccel
+      : (drifting ? RAIN_PHYSICS.driftFriction : RAIN_PHYSICS.latFriction);
+    var k = Math.min(1, rate * dt);
+    var nextVel = (latVel || 0) + (target - (latVel || 0)) * k;
+    return { x: x + nextVel * dt, latVel: nextVel };
+  }
+  var weatherChoice = "ensolarado";
+  var activeWeather = "ensolarado";
+  function weatherPalette() {
+    return WEATHER_PALETTES[activeWeather] || WEATHER_PALETTES.ensolarado;
+  }
+  function applyWeather(w) {
+    var next = WEATHER_LIST.indexOf(w) >= 0 ? w : "ensolarado";
+    var changed = next !== activeWeather;
+    activeWeather = next;
+    if (changed) {
+      if (typeof skyLayerCache !== "undefined") skyLayerCache = null;
+      if (typeof lightOverlayCache !== "undefined") lightOverlayCache = null;
+      if (typeof mixHexCache !== "undefined") mixHexCache = {};
+    }
+    if (typeof stage !== "undefined" && stage && stage.style) {
+      stage.style.background = weatherPalette().bg;
+    }
+    if (typeof document !== "undefined" && document.body && document.body.dataset) {
+      document.body.dataset.weather = activeWeather;
+    }
+  }
+  function fogT(dz) { return clamp((dz - 55) / 175, 0, 1) * weatherPalette().fogMax; }
   function mulberry32(a) {
     return function () {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -2619,7 +2805,7 @@
   function newRacer(cast, human, playerIndex, x, dist, skill) {
     return {
       color: cast, human: human, playerIndex: playerIndex,
-      x: x, dist: dist, prevX: x, prevDist: dist, speed: 0, boost: TURBO_START, lean: 0, steerVis: 0,
+      x: x, dist: dist, prevX: x, prevDist: dist, speed: 0, latVel: 0, boost: TURBO_START, lean: 0, steerVis: 0,
       finished: false, finishTime: 0, nextObstacle: 0,
       nearMiss: 0, crashes: 0, flash: 0, checkpoint: 0, cans: 0,
       skill: skill || (0.95 + Math.random() * 0.07), wobble: Math.random() * 10,
@@ -3266,6 +3452,15 @@
     window.addEventListener("resize", onRotate);
     window.addEventListener("orientationchange", onRotate);
   })();
+  (function initWeatherSelector() {
+    var sel = document.getElementById("weather-select");
+    if (!sel) return;
+    sel.value = weatherChoice;
+    sel.addEventListener("change", function () {
+      weatherChoice = weatherChoiceFromValue(this.value);
+      if (!mp.active) applyWeather(weatherChoice === "aleatorio" ? "ensolarado" : weatherChoice);
+    });
+  })();
 
   function humanInput(r) {
     if (r.playerIndex === 0) {
@@ -3414,7 +3609,7 @@
     r.speed *= hitFactor;
     // sem tremida de câmera nem no impacto: o feedback é o flash
     // vermelho nas bordas, as partículas no contato e o toast
-    r.crashes++; r.flash = 1; r.drifting = false; r.driftCharge = 0;
+    r.crashes++; r.flash = 1; r.drifting = false; r.driftCharge = 0; r.latVel = 0;
     r.styleChain = 0; r.styleTimer = 0; // impacto quebra a sequência de estilo
     r.x = clamp(r.x + (r.x < contactX ? -1 : 1) * 0.24, -2.15, 2.15);
     spawnParticles(contactDist, contactX, 0.55, 10, ["#ffc627", "#ffffff", "#ff5a47"], 3.4, 2.2, 0.55, 0.07, 6);
@@ -3771,20 +3966,24 @@
     if (offLane) maxSpeed = Math.min(maxSpeed, 8.8);
     if (r.drifting) maxSpeed = Math.min(maxSpeed, 13.8);
 
+    var isRain = activeWeather === "chuva";
     if (accelIn) r.speed += (r.boosting ? 7 : 5.1) * dt * Math.max(0.12, 1 - r.speed / (maxSpeed + 6.5));
-    else r.speed -= 2.4 * dt;
-    if (brakeIn && !r.drifting && !r.airborne) r.speed -= 9.5 * dt;
+    else r.speed -= (isRain ? RAIN_PHYSICS.coastDecel : 2.4) * dt;
+    if (brakeIn && !r.drifting && !r.airborne) r.speed -= (isRain ? RAIN_PHYSICS.brakeDecel : 9.5) * dt;
     if (r.speed > maxSpeed) r.speed = Math.max(maxSpeed, r.speed - 5.5 * dt);
     r.speed = Math.max(0, r.speed);
     r.topSpeed = Math.max(r.topSpeed, r.speed);
 
     // velocidade lateral em m/s: cruza a faixa de 3,2 m em ~1 s
-    var latSpeed = 3.3 * Math.min(1, r.speed / 8.5 + 0.14) * (r.drifting ? 1.5 : 1) *
+    var driftMult = r.drifting ? (isRain ? RAIN_PHYSICS.driftLatMult : 1.5) : 1;
+    var latSpeed = 3.3 * Math.min(1, r.speed / 8.5 + 0.14) * driftMult *
                    (r.airborne ? 0.45 : 1); // controle lateral reduzido no ar
     r.prevX = r.x; r.prevDist = r.dist;
-    r.x += steer * latSpeed * dt;
-    r.x -= curvatureAt(r.dist) * r.speed * r.speed * dt * 0.48; // força centrífuga nas curvas
+    var latStep = stepLateralMotion(r.x, r.latVel, steer, latSpeed, dt, isRain, r.drifting);
+    r.x = latStep.x; r.latVel = latStep.latVel;
+    r.x -= curvatureAt(r.dist) * r.speed * r.speed * dt * 0.48 * (isRain ? RAIN_PHYSICS.curvePushMult : 1); // força centrífuga nas curvas
     r.x = clamp(r.x, -2.15, 2.15); // grama trafegável com penalidade; além, meio-fio
+    if ((r.x <= -2.15 && r.latVel < 0) || (r.x >= 2.15 && r.latVel > 0)) r.latVel = 0;
     // ilha com poste: encostar nela só freia e devolve para a rota
     // mais próxima (duas rotas viáveis) — sem crash, sem ficar preso
     var edP = laneEdgesAt(r.dist);
@@ -4207,7 +4406,8 @@
   // overlay de luz (quente + vinheta) pré-renderizado por tamanho
   var lightOverlayCache = null;
   function lightOverlay(vp) {
-    var key = vp.w + "x" + vp.h + "|" + DPR;
+    var wp = weatherPalette();
+    var key = vp.w + "x" + vp.h + "|" + DPR + "|" + activeWeather;
     if (lightOverlayCache && lightOverlayCache.key === key) return lightOverlayCache.cv;
     var cv = document.createElement("canvas");
     cv.width = Math.max(1, Math.ceil(vp.w * DPR));
@@ -4215,13 +4415,13 @@
     var c = cv.getContext("2d");
     c.scale(DPR, DPR);
     var warm = c.createLinearGradient(0, 0, 0, vp.h * 0.5);
-    warm.addColorStop(0, "rgba(255,214,140,.12)");
-    warm.addColorStop(1, "rgba(255,214,140,0)");
+    warm.addColorStop(0, wp.overlayTop);
+    warm.addColorStop(1, wp.overlayTopEnd);
     c.fillStyle = warm; c.fillRect(0, 0, vp.w, vp.h * 0.5);
     var vin = c.createRadialGradient(vp.w / 2, vp.h * 0.52, vp.h * 0.42,
                                      vp.w / 2, vp.h * 0.52, vp.h * 0.95);
     vin.addColorStop(0, "rgba(10,18,28,0)");
-    vin.addColorStop(1, "rgba(10,18,28,.27)");
+    vin.addColorStop(1, wp.vin);
     c.fillStyle = vin; c.fillRect(0, 0, vp.w, vp.h);
     lightOverlayCache = { key: key, cv: cv };
     return cv;
@@ -4285,8 +4485,9 @@
   // do céu entra espelhada em ladrilhos para não esticar 780 px
   // pela tela inteira (era parte da sensação de imagem borrada).
   function buildSkyLayers(vp) {
+    var wp = weatherPalette();
     var skyImg = spriteImg(TEX_SRC.sky);
-    var key = vp.w + "x" + vp.h + "|" + (skyImg ? 1 : 0) + "|" + DPR;
+    var key = vp.w + "x" + vp.h + "|" + (skyImg ? 1 : 0) + "|" + DPR + "|" + activeWeather;
     if (skyLayerCache && skyLayerCache.key === key) return skyLayerCache;
     var layerW = vp.w * 1.3, horizonY = vp.h * 0.40, padX = vp.w * 0.15;
     function makeLayer() {
@@ -4299,13 +4500,13 @@
     }
     var skyL = makeLayer(), c = skyL.c;
     var sky = c.createLinearGradient(0, 0, 0, horizonY + vp.h * 0.12);
-    sky.addColorStop(0, "#6fa9cf"); sky.addColorStop(0.5, "#9cc6dd");
-    sky.addColorStop(0.85, "#d3e6e4"); sky.addColorStop(1, "#e9ecdc");
+    sky.addColorStop(0, wp.skyStops[0]); sky.addColorStop(0.5, wp.skyStops[1]);
+    sky.addColorStop(0.85, wp.skyStops[2]); sky.addColorStop(1, wp.skyStops[3]);
     c.fillStyle = sky; c.fillRect(-padX, 0, layerW, vp.h * 0.56);
-    if (skyImg) {
+    if (skyImg && wp.skyTexAlpha > 0) {
       var tileW = vp.w * 0.65, skyH = horizonY + vp.h * 0.1;
       c.save();
-      c.globalAlpha = 0.9;
+      c.globalAlpha = wp.skyTexAlpha;
       for (var tx = -padX - tileW, ti = 0; tx < vp.w + padX; tx += tileW, ti++) {
         if (ti % 2 === 0) {
           c.drawImage(skyImg, tx, -vp.h * 0.02, tileW, skyH);
@@ -4318,19 +4519,47 @@
       }
       c.restore();
       var skyFade = c.createLinearGradient(0, horizonY - vp.h * 0.2, 0, horizonY + vp.h * 0.08);
-      skyFade.addColorStop(0, "rgba(217,231,234,0)");
-      skyFade.addColorStop(1, "rgba(233,236,220,.88)");
+      skyFade.addColorStop(0, wp.skyFadeTop);
+      skyFade.addColorStop(1, wp.skyFadeBottom);
       c.fillStyle = skyFade;
       c.fillRect(-padX, horizonY - vp.h * 0.2, layerW, vp.h * 0.28);
     }
-    // sol alto à direita: só o brilho difuso, sem disco desenhado
-    var sunX = vp.w * 0.82, sunY = vp.h * 0.1;
-    var glow = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, vp.h * 0.42);
-    glow.addColorStop(0, "rgba(255,248,220,.75)"); glow.addColorStop(0.35, "rgba(255,240,200,.28)"); glow.addColorStop(1, "rgba(255,240,200,0)");
-    c.fillStyle = glow; c.fillRect(-padX, 0, layerW, vp.h * 0.62);
+    if (wp.stars) {
+      for (var st = 0; st < 70; st++) {
+        var sx = -padX + hash(st * 19 + 3) * layerW;
+        var sy = hash(st * 37 + 7) * (horizonY * 0.78);
+        var sr = 0.7 + hash(st * 11 + 5) * 1.4;
+        var sa = 0.45 + hash(st * 23 + 1) * 0.5;
+        c.fillStyle = "rgba(236,244,255," + sa.toFixed(2) + ")";
+        c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
+      }
+    }
+    if (wp.moon) {
+      var mx = vp.w * 0.78, my = vp.h * 0.125, mr = Math.max(14, vp.h * 0.036);
+      var mGlow = c.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 4.5);
+      mGlow.addColorStop(0, "rgba(220,234,255,.52)");
+      mGlow.addColorStop(0.4, "rgba(160,190,235,.16)");
+      mGlow.addColorStop(1, "rgba(120,160,220,0)");
+      c.fillStyle = mGlow; c.beginPath(); c.arc(mx, my, mr * 4.5, 0, 7); c.fill();
+      c.fillStyle = "#eef4ff";
+      c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+      c.fillStyle = wp.skyStops[1];
+      c.beginPath(); c.arc(mx + mr * 0.34, my - mr * 0.12, mr * 0.84, 0, 7); c.fill();
+    }
+    if (wp.sun) {
+      var sunX = vp.w * wp.sun.x, sunY = vp.h * wp.sun.y;
+      var glow = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, vp.h * wp.sun.r);
+      glow.addColorStop(0, wp.sun.c0); glow.addColorStop(0.35, wp.sun.c1); glow.addColorStop(1, "rgba(255,240,200,0)");
+      c.fillStyle = glow; c.fillRect(-padX, 0, layerW, vp.h * 0.62);
+      if (wp.sun.disc) {
+        c.fillStyle = wp.sun.discColor;
+        c.beginPath(); c.arc(sunX, sunY, Math.max(16, vp.h * wp.sun.discR), 0, 7); c.fill();
+      }
+    }
     // véu de haze sobre o horizonte
     var haze = c.createLinearGradient(0, horizonY - vp.h * 0.16, 0, horizonY + vp.h * 0.06);
-    haze.addColorStop(0, "rgba(217,231,234,0)"); haze.addColorStop(1, "rgba(217,231,234,.3)");
+    haze.addColorStop(0, "rgba(" + wp.hazeColor + ",0)");
+    haze.addColorStop(1, "rgba(" + wp.hazeColor + "," + wp.hazeAlpha + ")");
     c.fillStyle = haze; c.fillRect(-padX, horizonY - vp.h * 0.16, layerW, vp.h * 0.22);
     // prédio em arco da Faria Lima (marco da capa oficial): distante,
     // no eixo da pista, só silhueta de vidro com a abertura central
@@ -4346,9 +4575,9 @@
     a.translate(4 - ax, 4 - ay);
     var legW = aw * 0.30, bridgeH = ah * 0.30;
     var glassG = a.createLinearGradient(0, ay, 0, ay + ah);
-    glassG.addColorStop(0, "rgba(138,178,196,.8)");
-    glassG.addColorStop(0.5, "rgba(104,148,170,.8)");
-    glassG.addColorStop(1, "rgba(84,124,150,.8)");
+    glassG.addColorStop(0, wp.archGlass[0]);
+    glassG.addColorStop(0.5, wp.archGlass[1]);
+    glassG.addColorStop(1, wp.archGlass[2]);
     a.fillStyle = glassG;
     a.beginPath();
     a.rect(ax, ay, aw, ah);
@@ -4359,18 +4588,28 @@
     a.rect(ax, ay, aw, ah);
     a.rect(ax + legW, ay + bridgeH, aw - legW * 2, ah - bridgeH);
     a.clip("evenodd");
-    a.fillStyle = "rgba(238,248,250,.34)";
+    a.fillStyle = wp.nightWindows ? "rgba(255,222,140,.14)" : "rgba(238,248,250,.34)";
     a.beginPath();
     a.moveTo(ax + aw * 0.18, ay + ah); a.lineTo(ax + aw * 0.52, ay);
     a.lineTo(ax + aw * 0.78, ay); a.lineTo(ax + aw * 0.44, ay + ah);
     a.closePath(); a.fill();
+    if (wp.nightWindows) {
+      for (var awy = 0; awy < 7; awy++) {
+        for (var awx = 0; awx < 12; awx++) {
+          if (hash(awy * 13 + awx * 7 + 5) < 0.28) {
+            a.fillStyle = "rgba(255,224,140,.65)";
+            a.fillRect(ax + aw * (0.04 + awx * 0.08), ay + ah * (0.08 + awy * 0.13), aw * 0.04, ah * 0.05);
+          }
+        }
+      }
+    }
     a.strokeStyle = "rgba(30,52,72,.20)"; a.lineWidth = 1;
     a.beginPath();
-    for (var mx = 1; mx < 14; mx++) { a.moveTo(ax + aw * mx / 14, ay); a.lineTo(ax + aw * mx / 14, ay + ah); }
-    for (var my = 1; my < 9; my++) { a.moveTo(ax, ay + ah * my / 9); a.lineTo(ax + aw, ay + ah * my / 9); }
+    for (var mx2 = 1; mx2 < 14; mx2++) { a.moveTo(ax + aw * mx2 / 14, ay); a.lineTo(ax + aw * mx2 / 14, ay + ah); }
+    for (var my2 = 1; my2 < 9; my2++) { a.moveTo(ax, ay + ah * my2 / 9); a.lineTo(ax + aw, ay + ah * my2 / 9); }
     a.stroke();
     a.restore();
-    a.fillStyle = "rgba(52,76,96,.85)";
+    a.fillStyle = wp.archEdge;
     a.fillRect(ax - 2, ay - 3, aw + 4, 4);
     a.fillStyle = "rgba(24,44,62,.28)";
     a.fillRect(ax + legW, ay + bridgeH, aw - legW * 2, ah * 0.035);
@@ -4380,7 +4619,7 @@
     return skyLayerCache;
   }
   function drawSky(cam) {
-    var vp = cam.vp;
+    var vp = cam.vp, wp = weatherPalette();
     var par = -cam.heading * vp.w * 0.55;
     var layers = buildSkyLayers(vp);
     ctx.drawImage(layers.sky, vp.x - layers.padX + par * 0.14, vp.y, layers.layerW, vp.h * 0.56);
@@ -4389,7 +4628,7 @@
       var span = vp.w * 1.6;
       var cloudX = vp.x + (((hash(c * 7 + 1) * span + par * (0.2 + c * 0.04) - cam.me.dist * (0.3 + c * 0.15)) % span) + span) % span - vp.w * 0.3;
       var cloudY = vp.y + vp.h * (0.06 + hash(c * 3) * 0.16), cs = vp.h * (0.016 + hash(c) * 0.014);
-      ctx.fillStyle = "rgba(255,255,255,.36)";
+      ctx.fillStyle = wp.cloudColor;
       ctx.beginPath();
       ctx.ellipse(cloudX, cloudY, cs * 5.2, cs * 0.5, 0, 0, 7);
       ctx.ellipse(cloudX + cs * 2.4, cloudY + cs * 0.42, cs * 3.4, cs * 0.4, 0, 0, 7);
@@ -4485,12 +4724,12 @@
   // Grama verde viva, meio-fio de concreto, asfalto uniforme com
   // trânsito discreto e haze de distância sobre tudo.
   function drawRoad(cam) {
-    var me = cam.me;
+    var me = cam.me, wp = weatherPalette();
     var SEG = 4, VIEW = 204;
     var nearSeg = Math.floor((cam.camDist + 1) / SEG) * SEG;
     var farSeg = nearSeg + VIEW;
     var fog = 0;
-    function C(hex) { return mixHex(hex, "#d9e7ea", fog); }
+    function C(hex) { return mixHex(hex, wp.fogColor, fog); }
     for (var d = farSeg; d >= nearSeg; d -= SEG) {
       var idx = Math.round(d / SEG);
       var alt = ((idx % 2) + 2) % 2 === 0;
@@ -4505,17 +4744,17 @@
       // base só onde ela aparece (além das calçadas): pintar a
       // largura inteira e cobrir depois era uma camada de chão
       // a mais por segmento
-      quad(cam, d, -20, d2, -14.5, C("#7e9077"));
-      quad(cam, d, 14.5, d2, 20, C("#7e9077"));
-      quad(cam, d, -14.5, d2, -11.9, C("#b0a99b"));
-      quad(cam, d, 11.9, d2, 14.5, C("#b0a99b"));
+      quad(cam, d, -20, d2, -14.5, C(wp.outerGround));
+      quad(cam, d, 14.5, d2, 20, C(wp.outerGround));
+      quad(cam, d, -14.5, d2, -11.9, C(wp.sidewalk));
+      quad(cam, d, 11.9, d2, 14.5, C(wp.sidewalk));
       // asfalto dos dois lados (contínuo no cruzamento), com grão
       // real sutil da arte por cima da cor base
       if (isCross) {
-        quad(cam, d, -11.9, d2, 11.9, C("#42474f"));
+        quad(cam, d, -11.9, d2, 11.9, C(wp.asphalt));
       } else {
-        quad(cam, d, -11.9, d2, -4.42, C("#42474f"));
-        quad(cam, d, 4.42, d2, 11.9, C("#42474f"));
+        quad(cam, d, -11.9, d2, -4.42, C(wp.asphalt));
+        quad(cam, d, 4.42, d2, 11.9, C(wp.asphalt));
       }
       // uma divisória tracejada discreta por sentido
       if (alt && !isCross) {
@@ -4529,9 +4768,9 @@
         // ilhas de concreto lisas dos dois lados da travessia
         [-1, 1].forEach(function (side) {
           var i1 = side < 0 ? -4.1 : 1.85, i2 = side < 0 ? -1.85 : 4.1;
-          facePoly(cam, [[d, i1, 0.12], [d, i2, 0.12], [d2, i2, 0.12], [d2, i1, 0.12]], C("#bcb4a0"));
+          facePoly(cam, [[d, i1, 0.12], [d, i2, 0.12], [d2, i2, 0.12], [d2, i1, 0.12]], C(wp.crossIsland));
           facePoly(cam, [[d, side < 0 ? i2 : i1, 0], [d, side < 0 ? i2 : i1, 0.12],
-                         [d2, side < 0 ? i2 : i1, 0.12], [d2, side < 0 ? i2 : i1, 0]], C("#9d9684"));
+                         [d2, side < 0 ? i2 : i1, 0.12], [d2, side < 0 ? i2 : i1, 0]], C(wp.crossIslandSide));
         });
         // zebra espaçada e suave, só no asfalto lateral
         for (var zs = -7.2; zs < 7.2; zs += 2.4) {
@@ -4548,33 +4787,33 @@
             var dirR = rd < crossCp ? 1 : -1;
             [-1, 1].forEach(function (side) {
               var r1 = side < 0 ? -2.65 : 1.72, r2 = side < 0 ? -1.72 : 2.65;
-              groundPoly(cam, [[rd, r1], [rd, r2], [rd + dirR * 1.7, r2], [rd + dirR * 1.7, r1]], C("#c9c1ad"));
+              groundPoly(cam, [[rd, r1], [rd, r2], [rd + dirR * 1.7, r2], [rd + dirR * 1.7, r1]], C(wp.crossRamp));
             });
           }
         });
       } else {
         // grama verde viva dos dois lados, com textura real da arte
-        groundQuad(cam, d, -4.3, d, ed1.l - 0.05, d2, ed2.l - 0.05, d2, -4.3, C("#5f9a4b"));
-        groundQuad(cam, d, ed1.r + 0.05, d, 4.3, d2, 4.3, d2, ed2.r + 0.05, C("#5f9a4b"));
+        groundQuad(cam, d, -4.3, d, ed1.l - 0.05, d2, ed2.l - 0.05, d2, -4.3, C(wp.grass));
+        groundQuad(cam, d, ed1.r + 0.05, d, 4.3, d2, 4.3, d2, ed2.r + 0.05, C(wp.grass));
         // cerca viva baixa e recuada, só em trechos curtos
         var hedgeSide = zoneSide(mid, HEDGE_ZONES);
         if (hedgeSide !== null) {
           var hIn = hedgeSide * 2.7, hOut = hedgeSide * 3.5;
-          facePoly(cam, [[d, hIn, 0], [d, hIn, 0.55], [d2, hIn, 0.55], [d2, hIn, 0]], C("#3f723c"));
-          facePoly(cam, [[d, hIn, 0.55], [d, hOut, 0.55], [d2, hOut, 0.55], [d2, hIn, 0.55]], C("#4d8547"));
+          facePoly(cam, [[d, hIn, 0], [d, hIn, 0.55], [d2, hIn, 0.55], [d2, hIn, 0]], C(wp.hedgeSide));
+          facePoly(cam, [[d, hIn, 0.55], [d, hOut, 0.55], [d2, hOut, 0.55], [d2, hIn, 0.55]], C(wp.hedgeTop));
         }
         // meio-fio de concreto entre grama e asfalto
-        quad(cam, d, -4.42, d2, -4.3, C("#c2bba9"));
-        quad(cam, d, 4.3, d2, 4.42, C("#c2bba9"));
+        quad(cam, d, -4.42, d2, -4.3, C(wp.curb));
+        quad(cam, d, 4.3, d2, 4.42, C(wp.curb));
         // meio-fio claro abraçando a faixa, como nas referências
-        groundQuad(cam, d, ed1.l - 0.12, d, ed1.l, d2, ed2.l, d2, ed2.l - 0.12, C("#c6bfae"));
-        groundQuad(cam, d, ed1.r, d, ed1.r + 0.12, d2, ed2.r + 0.12, d2, ed2.r, C("#c6bfae"));
+        groundQuad(cam, d, ed1.l - 0.12, d, ed1.l, d2, ed2.l, d2, ed2.l - 0.12, C(wp.laneCurb));
+        groundQuad(cam, d, ed1.r, d, ed1.r + 0.12, d2, ed2.r + 0.12, d2, ed2.r, C(wp.laneCurb));
       }
 
       // faixa terracota — continua sobre o asfalto no cruzamento.
       // Só um grão fino e uniforme da arte (alfa baixo, sob as
       // marcações): piso continua clean, sem mancha nem desenho.
-      groundQuad(cam, d, ed1.l, d, ed1.r, d2, ed2.r, d2, ed2.l, C("#bf4430"));
+      groundQuad(cam, d, ed1.l, d, ed1.r, d2, ed2.r, d2, ed2.l, C(wp.trackBase));
 
       // sombras rendilhadas suaves das copas (o "cara de foto" do
       // S-01): manchas de alfa baixo sobre a GRAMA e no máximo
@@ -4603,7 +4842,7 @@
       // bordas brancas finas: contínuas na reta, tracejadas e suaves
       // na travessia
       if (!isCross || alt) {
-        var ec = "rgba(248,248,244," + ((isCross ? 0.55 : 0.92) * (1 - fog * 0.45)).toFixed(3) + ")";
+        var ec = "rgba(248,248,244," + ((isCross ? 0.55 : wp.borderAlpha) * (1 - fog * 0.45)).toFixed(3) + ")";
         groundQuad(cam, d, ed1.l + 0.04, d, ed1.l + 0.13, d2, ed2.l + 0.13, d2, ed2.l + 0.04, ec);
         groundQuad(cam, d, ed1.r - 0.13, d, ed1.r - 0.04, d2, ed2.r - 0.04, d2, ed2.r - 0.13, ec);
       }
@@ -4611,9 +4850,9 @@
       // ilha gramada com meio-fio dividindo a faixa
       if (!isCross && edM.p > 0.01) {
         var iw1 = islandHalfAt(d), iw2 = islandHalfAt(d2), ic = PINCH.center;
-        facePoly(cam, [[d, ic - iw1, 0], [d, ic - iw1, 0.15], [d2, ic - iw2, 0.15], [d2, ic - iw2, 0]], C("#a8a28e"));
-        facePoly(cam, [[d, ic + iw1, 0], [d, ic + iw1, 0.15], [d2, ic + iw2, 0.15], [d2, ic + iw2, 0]], C("#98927c"));
-        facePoly(cam, [[d, ic - iw1, 0.15], [d, ic + iw1, 0.15], [d2, ic + iw2, 0.15], [d2, ic - iw2, 0.15]], C("#5f9a4b"));
+        facePoly(cam, [[d, ic - iw1, 0], [d, ic - iw1, 0.15], [d2, ic - iw2, 0.15], [d2, ic - iw2, 0]], C(wp.islandSideA));
+        facePoly(cam, [[d, ic + iw1, 0], [d, ic + iw1, 0.15], [d2, ic + iw2, 0.15], [d2, ic + iw2, 0]], C(wp.islandSideB));
+        facePoly(cam, [[d, ic - iw1, 0.15], [d, ic + iw1, 0.15], [d2, ic + iw2, 0.15], [d2, ic - iw2, 0.15]], C(wp.grass));
         groundLine(cam, [[d, ic - iw1 - 0.06], [d2, ic - iw2 - 0.06]], "rgba(246,197,66,.85)", 0.09);
         groundLine(cam, [[d, ic + iw1 + 0.06], [d2, ic + iw2 + 0.06]], "rgba(246,197,66,.85)", 0.09);
       }
@@ -4624,7 +4863,7 @@
         if (alt && edM.p < 0.05) {
           groundQuad(cam, d, centerLane - 0.06, d, centerLane + 0.06,
                      d2, centerLane + 0.06, d2, centerLane - 0.06,
-                     "rgba(246,197,66," + (0.88 * (1 - fog * 0.45)).toFixed(3) + ")");
+                     "rgba(246,197,66," + (wp.centerAlpha * (1 - fog * 0.45)).toFixed(3) + ")");
         }
         // pictograma raro, só na metade direita; a distância mínima
         // de obstáculo já vem garantida da geração (PICTOGRAMS)
@@ -4872,6 +5111,7 @@
   function drawBuilding(x, gy, scale, seed, side, vp, dz) {
     // torre comercial: vidro com reflexo de céu ou pedra clara,
     // caixilhos finos de baixo contraste e haze conforme a distância
+    var wp = weatherPalette();
     var wM = 8 + hash(seed * 3) * 7, hM = 16 + hash(seed * 7) * 22;
     var w = Math.min(wM * scale, vp.w * 0.8), h = Math.min(hM * scale, vp.h * 1.35);
     if (w < 6 || h < 10) return;
@@ -4881,6 +5121,7 @@
     var base = glass
       ? ["#5d8296", "#527a8e", "#688da0", "#597f94"][Math.floor(hash(seed * 17) * 4)]
       : ["#c4b49c", "#b8a98f", "#cbbca4"][Math.floor(hash(seed * 17) * 3)];
+    if (wp.nightWindows) base = mixHex(base, "#1a2840", 0.58);
     // fachada real recortada da arte (vidro com reflexo / pedra com
     // faixas de janela), recorte variando por torre — a torre
     // combina com os sprites. Com a foto presente, a base é cor
@@ -4888,19 +5129,19 @@
     // eram 3 preenchimentos da torre inteira por frame)
     var facadeImg = spriteImg(glass ? TEX_SRC.glass : TEX_SRC.stone);
     if (facadeImg && w > 34) {
-      ctx.fillStyle = mixHex(base, "#d9e7ea", Math.min(1, fog + 0.18));
+      ctx.fillStyle = mixHex(base, wp.fogColor, Math.min(1, fog + 0.18));
       ctx.fillRect(left, gy - h, w, h);
       var srcW = facadeImg.naturalWidth * 0.72;
       var srcX = hash(seed * 43) * facadeImg.naturalWidth * 0.28;
       ctx.save();
-      ctx.globalAlpha = 0.88 * (1 - fog * 0.55);
+      ctx.globalAlpha = (wp.nightWindows ? 0.35 : 0.88) * (1 - fog * 0.55);
       ctx.drawImage(facadeImg, srcX, 0, srcW, facadeImg.naturalHeight, left, gy - h, w, h);
       ctx.restore();
     } else {
       var facade = ctx.createLinearGradient(0, gy - h, 0, gy);
-      facade.addColorStop(0, mixHex(mixHex(base, "#d9e7ea", fog), "#ffffff", glass ? 0.22 : 0.1));
-      facade.addColorStop(0.55, mixHex(base, "#d9e7ea", fog));
-      facade.addColorStop(1, mixHex(mixHex(base, "#2c3844", 0.22), "#d9e7ea", fog));
+      facade.addColorStop(0, mixHex(mixHex(base, wp.fogColor, fog), "#ffffff", glass ? 0.22 : 0.1));
+      facade.addColorStop(0.55, mixHex(base, wp.fogColor, fog));
+      facade.addColorStop(1, mixHex(mixHex(base, "#2c3844", 0.22), wp.fogColor, fog));
       ctx.fillStyle = facade;
       ctx.fillRect(left, gy - h, w, h);
     }
@@ -4910,24 +5151,24 @@
     if (tier < 0.42 && w > 30) {
       var tw = w * (0.55 + hash(seed * 29) * 0.2), th = h * 0.22;
       var tx = left + (w - tw) * (hash(seed * 31) < 0.5 ? 0.08 : 0.92);
-      ctx.fillStyle = mixHex(mixHex(base, "#ffffff", glass ? 0.3 : 0.14), "#d9e7ea", fog);
+      ctx.fillStyle = mixHex(mixHex(base, "#ffffff", glass ? 0.3 : 0.14), wp.fogColor, fog);
       ctx.fillRect(tx, gy - h - th, tw, th);
-      ctx.fillStyle = mixHex("#46525e", "#d9e7ea", fog);
+      ctx.fillStyle = mixHex("#46525e", wp.fogColor, fog);
       ctx.fillRect(tx - 1.5, gy - h - th - Math.max(2, h * 0.01), tw + 3, Math.max(2.5, h * 0.018));
       if (glass) {
-        ctx.fillStyle = "rgba(238,248,250," + (0.3 * (1 - fog)).toFixed(3) + ")";
+        ctx.fillStyle = "rgba(238,248,250," + ((wp.nightWindows ? 0.08 : 0.3) * (1 - fog)).toFixed(3) + ")";
         ctx.beginPath();
         ctx.moveTo(tx + tw * 0.15, gy - h); ctx.lineTo(tx + tw * 0.55, gy - h - th);
         ctx.lineTo(tx + tw * 0.8, gy - h - th); ctx.lineTo(tx + tw * 0.4, gy - h);
         ctx.closePath(); ctx.fill();
       }
     } else if (tier > 0.82 && w > 30) {
-      ctx.fillStyle = mixHex(mixHex(base, "#ffffff", glass ? 0.26 : 0.12), "#d9e7ea", fog);
+      ctx.fillStyle = mixHex(mixHex(base, "#ffffff", glass ? 0.26 : 0.12), wp.fogColor, fog);
       ctx.beginPath();
       ctx.moveTo(left, gy - h); ctx.lineTo(left + w * 0.72, gy - h - h * 0.14);
       ctx.lineTo(left + w, gy - h); ctx.closePath(); ctx.fill();
     }
-    if (glass) {
+    if (glass && !wp.nightWindows) {
       // reflexo diagonal do céu no vidro (polígonos já dentro da
       // torre — sem clip, que custa caro no canvas do celular)
       ctx.fillStyle = "rgba(235,248,250," + (0.34 * (1 - fog)).toFixed(3) + ")";
@@ -4951,14 +5192,18 @@
         ctx.fill();
       }
     }
-    // malha fina de caixilhos / janelas — só no fallback desenhado,
-    // quando a fachada real ainda não carregou
-    if (!facadeImg && w > 26 && h > 40) {
+    // malha fina de caixilhos / janelas — no fallback desenhado ou
+    // janelas acesas à noite
+    if ((!facadeImg || wp.nightWindows) && w > 26 && h > 40) {
       var cols = clamp(Math.floor(w / 15), 4, 10), rows = clamp(Math.floor(h / 20), 6, 20);
       for (var wy = 0; wy < rows; wy++) {
         for (var wx = 0; wx < cols; wx++) {
           var lit = hash(seed * 31 + wy * 7 + wx);
-          if (glass) {
+          if (wp.nightWindows) {
+            if (lit < 0.3) ctx.fillStyle = "rgba(255,224,142," + (0.72 * (1 - fog * 0.6)).toFixed(3) + ")";
+            else if (lit < 0.38) ctx.fillStyle = "rgba(180,218,255," + (0.52 * (1 - fog * 0.6)).toFixed(3) + ")";
+            else continue;
+          } else if (glass) {
             if (lit < 0.16) ctx.fillStyle = "rgba(226,242,248," + (0.34 * (1 - fog)).toFixed(3) + ")";
             else if (lit < 0.5) ctx.fillStyle = "rgba(28,48,66," + (0.2 * (1 - fog)).toFixed(3) + ")";
             else continue;
@@ -4969,31 +5214,56 @@
             w * 0.6 / cols, h * 0.6 / rows);
         }
       }
-      ctx.strokeStyle = "rgba(24,38,52," + (0.16 * (1 - fog)).toFixed(3) + ")";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (var vx = 1; vx < cols; vx++) {
-        ctx.moveTo(left + w * vx / cols, gy - h); ctx.lineTo(left + w * vx / cols, gy);
+      if (!wp.nightWindows) {
+        ctx.strokeStyle = "rgba(24,38,52," + (0.16 * (1 - fog)).toFixed(3) + ")";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var vx = 1; vx < cols; vx++) {
+          ctx.moveTo(left + w * vx / cols, gy - h); ctx.lineTo(left + w * vx / cols, gy);
+        }
+        for (var hy = 1; hy < rows; hy++) {
+          ctx.moveTo(left, gy - h + h * hy / rows); ctx.lineTo(left + w, gy - h + h * hy / rows);
+        }
+        ctx.stroke();
       }
-      for (var hy = 1; hy < rows; hy++) {
-        ctx.moveTo(left, gy - h + h * hy / rows); ctx.lineTo(left + w, gy - h + h * hy / rows);
-      }
-      ctx.stroke();
     }
     // face lateral em sombra (volume) + platibanda + térreo envidraçado
     ctx.fillStyle = "rgba(18,30,44," + (0.16 * (1 - fog * 0.6)).toFixed(3) + ")";
     ctx.fillRect(side < 0 ? left + w * 0.86 : left, gy - h, w * 0.14, h);
-    ctx.fillStyle = mixHex("#46525e", "#d9e7ea", fog);
+    ctx.fillStyle = mixHex("#46525e", wp.fogColor, fog);
     ctx.fillRect(left - 1.5, gy - h - Math.max(2, h * 0.012), w + 3, Math.max(2.5, h * 0.02));
     ctx.fillStyle = "rgba(24,40,58," + (0.72 * (1 - fog * 0.6)).toFixed(3) + ")";
     ctx.fillRect(left + w * 0.04, gy - h * 0.05, w * 0.92, h * 0.05);
   }
   function drawLamp(x, gy, h, side) {
-    ctx.strokeStyle = "#78828c"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.2, h * 0.016);
+    var lampOn = weatherPalette().lampOn;
+    var bx = x - side * h * 0.24, by = gy - h * 1.01;
+    if (lampOn && h > 10) {
+      var cone = ctx.createLinearGradient(bx, by, bx, gy);
+      cone.addColorStop(0, "rgba(255,226,150,.18)");
+      cone.addColorStop(1, "rgba(255,220,140,0)");
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(bx - h * 0.06, by);
+      ctx.lineTo(bx + h * 0.06, by);
+      ctx.lineTo(bx + h * 0.42, gy);
+      ctx.lineTo(bx - h * 0.42, gy);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = lampOn ? "#5c6672" : "#78828c"; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.2, h * 0.016);
     ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - h);
     ctx.quadraticCurveTo(x, gy - h * 1.04, x - side * h * 0.22, gy - h * 1.02); ctx.stroke();
-    ctx.fillStyle = "#e8e2cc";
-    ctx.beginPath(); ctx.ellipse(x - side * h * 0.24, gy - h * 1.01, h * 0.055, h * 0.03, 0, 0, 7); ctx.fill();
+    if (lampOn) {
+      var haloR = Math.max(10, h * 0.42);
+      var halo = ctx.createRadialGradient(bx, by, 1, bx, by, haloR);
+      halo.addColorStop(0, "rgba(255,244,196,.95)");
+      halo.addColorStop(0.28, "rgba(255,214,120,.46)");
+      halo.addColorStop(1, "rgba(255,200,100,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(bx, by, haloR, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = lampOn ? "#fff7d0" : "#e8e2cc";
+    ctx.beginPath(); ctx.ellipse(bx, by, h * 0.055, h * 0.03, 0, 0, 7); ctx.fill();
   }
   // Carro do trânsito nas pistas ao lado do canteiro (ambiente, sem
   // colisão): dir=1 mesmo sentido (traseira), dir=-1 sentido contrário.
@@ -5020,7 +5290,16 @@
       ctx.beginPath(); ctx.roundRect(x + w * 0.27, gy - h * 0.52, w * 0.2, h * 0.1, h * 0.04); ctx.fill();
       ctx.fillStyle = "#f5f7fa";
       ctx.fillRect(x - w * 0.14, gy - h * 0.4, w * 0.28, h * 0.13);
-    } else { // frente: faróis acesos
+    } else { // frente: faróis acesos (halo extra à noite)
+      if (weatherPalette().lampOn && u > 4) {
+        [-0.37, 0.37].forEach(function (hf) {
+          var hx = x + w * hf, hy = gy - h * 0.47, hr = Math.max(5, w * 0.28);
+          var hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, hr);
+          hg.addColorStop(0, "rgba(255,244,180,.7)");
+          hg.addColorStop(1, "rgba(255,230,140,0)");
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 7); ctx.fill();
+        });
+      }
       ctx.fillStyle = "#ffdf6b";
       ctx.beginPath(); ctx.roundRect(x - w * 0.47, gy - h * 0.52, w * 0.2, h * 0.1, h * 0.04); ctx.fill();
       ctx.beginPath(); ctx.roundRect(x + w * 0.27, gy - h * 0.52, w * 0.2, h * 0.1, h * 0.04); ctx.fill();
@@ -7128,13 +7407,16 @@
     perfAvg.sky += (perfT1 - perfT0 - perfAvg.sky) * 0.08;
     perfAvg.road += (perfT2 - perfT1 - perfAvg.road) * 0.08;
     perfMark = perfT2;
-    // reflexo especular discreto da luz da manhã no piso terracota:
-    // faixa de brilho suave no centro-direita da faixa, sem sujeira
-    // nem marcação nova competindo com os obstáculos.
+    var wp = weatherPalette();
+    // reflexo especular discreto na pista (mais forte e azulado na chuva)
     for (var shD = Math.floor(cam.camDist / 20) * 20; shD < cam.camDist + 120; shD += 20) {
       var shFog = fogT(shD - me.dist);
       groundQuad(cam, shD, 0.25, shD, 1.05, shD + 20, 1.05, shD + 20, 0.25,
-        "rgba(255,236,205," + (0.085 * (1 - shFog)).toFixed(3) + ")");
+        wp.sheenColor + (wp.sheenAlpha * (1 - shFog)).toFixed(3) + ")");
+      if (wp.wetRoad) {
+        groundQuad(cam, shD, -1.15, shD, -0.55, shD + 20, -0.55, shD + 20, -1.15,
+          "rgba(196,220,248," + (0.14 * (1 - shFog)).toFixed(3) + ")");
+      }
     }
 
     var items = [];
@@ -7354,6 +7636,8 @@
         ctx.stroke();
       }
     }
+    // chuva caindo + respingos sutis na pista molhada
+    if (wp.rain) drawRain(vp, cam, me);
     // luz e profundidade: gradiente quente da manhã no topo e
     // vinheta sutil nas bordas, pré-renderizados num overlay só
     // (antes: 2 preenchimentos de gradiente de tela cheia/frame)
@@ -7513,9 +7797,49 @@
   // depuração só explícita: tecla F ou ?debug=1 (V4-12)
   var fpsOn = /[?&]debug=1(?:&|$)/.test(window.location.search);
   var perfAvg = { sky: 0, road: 0, rest: 0 }, perfMark = 0;
+  function drawRain(vp, cam, me) {
+    var count = reducedMotion ? 36 : 84;
+    var t = reducedMotion ? 0 : animTime;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = "rgba(218,236,255,.46)";
+    ctx.beginPath();
+    for (var i = 0; i < count; i++) {
+      var speed = 1.45 + hash(i * 13 + 7) * 0.7;
+      var rx = hash(i * 29 + 3) + (t * 0.22);
+      var ry = hash(i * 41 + 11) + (t * speed);
+      var x = vp.x + (rx - Math.floor(rx)) * vp.w;
+      var y = vp.y + (ry - Math.floor(ry)) * vp.h;
+      var len = 14 + hash(i * 17 + 1) * 14;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len * 0.22, y + len);
+    }
+    ctx.stroke();
+    // respingos leves na pista molhada à frente
+    if (!reducedMotion) {
+      ctx.strokeStyle = "rgba(220,238,255,.32)";
+      ctx.lineWidth = 1;
+      for (var s = 0; s < 10; s++) {
+        var ph = (t * 2.1 + hash(s * 31 + 2)) % 1;
+        var sd = me.dist + 5 + hash(s * 19 + 4) * 32;
+        var sx = (hash(s * 23 + 9) - 0.5) * 3.0;
+        var sp = projAt(cam, sd, sx, 0);
+        if (!sp) continue;
+        var rad = (0.08 + ph * 0.22) * sp.scale;
+        ctx.globalAlpha = 1 - ph;
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, rad, rad * 0.28, 0, 0, 7);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
   function render() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.fillStyle = "#79c7e8"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = weatherPalette().bg; ctx.fillRect(0, 0, W, H);
     var humans = racers.filter(function (r) { return r.human; });
     if (humans.length === 2 && state !== "menu") {
       var half = Math.floor(H / 2);
@@ -7663,6 +7987,7 @@
     }
     if (!canStart(picks[0])) { toast("Escolha seu jogador para começar", "#ffe9a8"); return; }
     ensureAudio();
+    applyWeather(resolveWeather(weatherChoice));
     makeRacers();
     beginCountdown();
   }
@@ -7689,6 +8014,16 @@
     countEl.classList.add("show");
     countNum.textContent = "3";
     setLights(3);
+    var warnEl = document.getElementById("weather-warn");
+    if (warnEl) {
+      if (activeWeather === "chuva") {
+        warnEl.textContent = "Pista molhada e escorregadia — freie antes e cuidado nas curvas!";
+        warnEl.classList.remove("hidden");
+      } else {
+        warnEl.textContent = "";
+        warnEl.classList.add("hidden");
+      }
+    }
   }
   function togglePause() {
     if (mp.active && (state === "racing" || state === "countdown")) {
@@ -7712,7 +8047,10 @@
     pauseEl.classList.add("hidden");
     resultEl.classList.add("hidden");
     countEl.classList.remove("show");
+    var warnEl = document.getElementById("weather-warn");
+    if (warnEl) { warnEl.textContent = ""; warnEl.classList.add("hidden"); }
     menuEl.classList.remove("hidden");
+    applyWeather(weatherChoice === "aleatorio" ? "ensolarado" : weatherChoice);
     engine(false, 0);
     makeRacers();
     racers.forEach(function (r, i) { r.dist = i * 6; r.speed = 8; });
@@ -8278,6 +8616,7 @@
      carrega team: null — o modo é todos contra todos. */
   var mp = {
     active: false, isHost: false, ws: null, code: null, myId: null, roomSize: 6,
+    weather: "ensolarado",
     token: null, players: [], racing: false,
     racerById: {}, remoteStates: {}, lastSend: 0,
     connecting: false, leaving: false, pending: null,
@@ -8369,6 +8708,12 @@
     sizeSel.title = mp.isHost
       ? "Você escolhe quantos jogadores terão na sala"
       : "O anfitrião escolhe quantos jogadores terão na sala";
+    var weatherSel = lobbyEl("lobby-weather-select");
+    weatherSel.value = mp.weather;
+    weatherSel.disabled = !mp.isHost;
+    weatherSel.title = mp.isHost
+      ? "Você escolhe o clima da corrida"
+      : "O anfitrião escolhe o clima da corrida";
     var startBtn = lobbyEl("btn-lobby-start");
     if (mp.isHost) {
       startBtn.classList.remove("hidden");
@@ -8391,6 +8736,16 @@
     picks[0] = idx;
     if (picks[1] === picks[0]) picks[1] = (picks[0] + 1) % CAST.length;
     refreshSelection();
+  }
+  function syncRoomWeather(value) {
+    var next = weatherChoiceFromValue(value);
+    mp.weather = next;
+    weatherChoice = next;
+    var homeSel = document.getElementById("weather-select");
+    if (homeSel) homeSel.value = next;
+    if (state === "menu" && typeof applyWeather === "function") {
+      applyWeather(next === "aleatorio" ? "ensolarado" : next);
+    }
   }
   function freeCastIdx() {
     var taken = {};
@@ -8419,6 +8774,7 @@
     if (mp.reconnectTimer) clearTimeout(mp.reconnectTimer);
     if (mp.connectTimer) clearTimeout(mp.connectTimer);
     mp.active = false; mp.isHost = false; mp.ws = null; mp.code = null; mp.roomSize = 6;
+    mp.weather = "ensolarado";
     lobbyEl("lobby-ask").classList.add("hidden");
     mp.myId = null; mp.token = null; mp.players = [];
     mp.racing = false; mp.remoteStates = {}; mp.connecting = false;
@@ -8433,6 +8789,9 @@
     mp.leaving = false;
     lobbyShowRoom(false);
     lobbyStatus("");
+    if (state === "menu" && typeof applyWeather === "function") {
+      applyWeather(weatherChoice === "aleatorio" ? "ensolarado" : weatherChoice);
+    }
   }
   function cancelPending() {
     mp.leaving = true;
@@ -8495,7 +8854,7 @@
     armConnectTimeout();
     connectWs(function (ws) {
       if (!ws) { pendingFailed(); return; }
-      mpSend({ t: "create", castIdx: picks[0] });
+      mpSend({ t: "create", castIdx: picks[0], weather: weatherChoice });
     });
   }
   function joinRoom(rawCode) {
@@ -8578,6 +8937,7 @@
       mp.code = msg.code; mp.myId = msg.myId; mp.token = msg.token;
       mp.players = msg.players || [];
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
+      if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       mp.pending = null; mp.reconnectDeadline = 0; mp.reconnectDelay = 1000;
       if (mp.connectTimer) clearTimeout(mp.connectTimer);
       setConnecting(false);
@@ -8601,6 +8961,7 @@
       mp.players.forEach(function (pl) { before[pl.id] = true; });
       mp.players = msg.players || [];
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
+      if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       var me2 = myPlayer();
       if (me2) { mp.isHost = !!me2.host; syncMyCast(me2.castIdx); }
       renderLobby();
@@ -8635,8 +8996,9 @@
     } else if (msg.t === "start") {
       lobbyStatus("Largando…");
       var grid = msg.grid || [];
+      var raceWeather = resolveWeather(msg.weather || mp.weather);
       var wait = typeof msg.startInMs === "number" ? msg.startInMs : 0;
-      setTimeout(function () { if (mp.active) beginMpRace(grid); }, wait);
+      setTimeout(function () { if (mp.active) beginMpRace(grid, raceWeather); }, wait);
     } else if (msg.t === "states" && msg.list) {
       msg.list.forEach(function (s) {
         if (s.id !== mp.myId) { mp.remoteStates[s.id] = s; applyNetState(s); }
@@ -8670,10 +9032,12 @@
       }
     } else if (msg.t === "confirmStart") {
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
+      if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       showAskStart(msg.humanos, msg.roomSize, msg.bots);
     } else if (msg.t === "hostChanged") {
       mp.players = msg.players || mp.players;
       if (typeof msg.roomSize === "number") mp.roomSize = msg.roomSize;
+      if (typeof msg.weather === "string") syncRoomWeather(msg.weather);
       var wasHost = mp.isHost;
       mp.isHost = msg.hostId === mp.myId;
       if (mp.isHost && !wasHost) {
@@ -8831,13 +9195,14 @@
     mpSend({ t: "start" });
     lobbyStatus("Largando…");
   }
-  function beginMpRace(grid) {
+  function beginMpRace(grid, raceWeather) {
     if (!grid.length) return;
     mp.racing = true;
     mode = 1; gameMode = "amigos"; amigosMode = 1; pickTurn = 0;
     document.body.classList.add("mode1");
     document.body.classList.remove("mode2");
     ensureAudio();
+    applyWeather(raceWeather || resolveWeather(mp.weather));
     makeMpRacers(grid);
     animTime = 0; // trânsito/semáforos na mesma fase p/ todos
     // relógio de parede: contagem, tempo de corrida e fase do
@@ -8942,6 +9307,13 @@
     if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
     mpSend({ t: "roomSize", size: Number(this.value) });
     lobbyStatus("Mudando a sala para " + this.value + " jogadores…");
+  });
+  lobbyEl("lobby-weather-select").addEventListener("change", function () {
+    if (!mp.active || !mp.isHost || mp.racing) { renderLobby(); return; }
+    var chosen = weatherChoiceFromValue(this.value);
+    syncRoomWeather(chosen);
+    mpSend({ t: "weather", weather: chosen });
+    lobbyStatus("Mudando o clima para " + WEATHER_LABELS[chosen] + "…");
   });
   lobbyEl("btn-ask-bots").addEventListener("click", function () {
     hideAskStart(); ensureAudio();
