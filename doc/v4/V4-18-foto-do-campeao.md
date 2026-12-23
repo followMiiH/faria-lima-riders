@@ -18,3 +18,7 @@ Status: implementada em 2026-12-23, ideia aprovada pela Michele
 - Novo `v4/testes/foto-campeao.test.js` (na suíte `npm test` da V4): decisão pura da foto extraída do `index.html` — campeão da corrida com nome/tempo, campeonato em andamento mantendo a foto da corrida, campeão do campeonato com pontos, empate de co-campeões, time campeão da corrida e do campeonato, empate de times, compartilhar com arquivo × baixar, e fiação do botão/canvas local sem servidor.
 - Roteiro de `doc/testes-regressivos.md` completo: suíte regressiva inteira da V4 verde, sintaxe do JS embutido e servidor local (`GET /` 200, `/healthz` ok). Foto gerada e inspecionada visualmente (corrida e campeonato em equipes) e botão conferido na tela de resultado em tamanho de celular, incluindo o clique caindo no download onde não há Web Share.
 - Pendente: validação no celular da Michele compartilhando de verdade (Web Share com arquivo) e a foto do campeão do campeonato ao fim de um campeonato real.
+
+## Publicação
+- Publicada em 2026-12-23 (PR #24, merge na `main`); site da V4 conferido com HTTP 200, `/healthz` ok e o HTML publicado idêntico ao testado localmente (botão e geração da foto no ar). A conferência visual do fluxo (tela de resultado em tamanho de celular, foto da corrida e do campeonato em equipes geradas e inspecionadas, clique caindo no download sem Web Share) foi feita localmente com o mesmo código.
+- Pendente: validação no celular da Michele compartilhando de verdade pelo compartilhamento do aparelho.
