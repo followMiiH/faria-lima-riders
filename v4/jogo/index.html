@@ -187,6 +187,7 @@
   /* comboboxes de direção (setinhas padrão × inclinar) e tela (retrato padrão × paisagem) */
   .control-modes { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
   .control-mode { display: flex; align-items: center; justify-content: center; gap: .45rem; flex: 1 1 150px; min-width: 0; }
+  .control-mode.control-mode-weather { flex: 1 1 100%; }
   .control-mode .control-mode-select { flex: 1; min-width: 0; }
   .control-mode-label { font-weight: 800; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #ffe9a8; }
   .control-mode-select { min-height: 44px; padding: .45rem 2.2rem .45rem 1rem; border-radius: 999px;
@@ -560,6 +561,12 @@
     .cover-btn { font-size: .92rem; padding: .45rem .3rem; }
     .cover-btn small { display: none; }
     #btn-start { min-height: 68px; font-size: 1.65rem; }
+    .control-modes { gap: .4rem; }
+    .control-mode { flex: 1 1 0; gap: .3rem; }
+    .control-mode:first-child { flex-grow: 1.48; }
+    .control-mode.control-mode-weather { flex: 1 1 100%; }
+    .control-mode-label { font-size: .7rem; letter-spacing: .02em; }
+    .control-mode-select { padding: .4rem 1.7rem .4rem .6rem; font-size: .82rem; background-position: right .55rem center; }
     #ranking .panel, #result .panel, #pause-menu .panel { max-height: calc(100dvh - 2rem); }
     #result-canvas { height: 206px; }
     #result .stat { flex-basis: 28%; }
@@ -766,7 +773,7 @@
               <option value="paisagem">Paisagem</option>
             </select>
           </div>
-            <div class="control-mode">
+            <div class="control-mode control-mode-weather">
             <label class="control-mode-label" for="weather-select">Clima:</label>
             <select class="control-mode-select" id="weather-select" aria-label="Clima da corrida">
               <option value="ensolarado" selected>Ensolarado</option>
