@@ -120,4 +120,22 @@ function corredor(nome, tipo) {
   console.log('w. resultado 2 jogadores locais inalterado: OK');
 }
 
+// bu. coluna TEMPO / DISTÂNCIA: tempo de quem terminou, metros (mt)
+// atrás explícitos de quem não terminou, saiu da sala
+{
+  const iniG = html.indexOf('  function resultGapLabel(r, track, fmt) {');
+  const fimG = html.indexOf('\n  }', iniG);
+  assert.ok(iniG >= 0 && fimG > iniG, 'resultGapLabel encontrada no index.html');
+  const resultGapLabel = new Function(html.slice(iniG, fimG + 4) + '\nreturn resultGapLabel;')();
+  const fmt = s => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
+  assert.equal(resultGapLabel({ finished: true, finishTime: 71.2, dist: 1000 }, 1000, fmt), '1:11.2');
+  assert.equal(resultGapLabel({ finished: false, dist: 968 }, 1000, fmt), '+32 mt');
+  assert.equal(resultGapLabel({ finished: false, dist: 925.4 }, 1000, fmt), '+75 mt');
+  assert.equal(resultGapLabel({ finished: false, dist: -50 }, 1000, fmt), '+1000 mt');
+  assert.equal(resultGapLabel({ left: true, finished: false, dist: 500 }, 1000, fmt), 'saiu da sala');
+  assert.ok(html.includes('<th>TEMPO / DISTÂNCIA</th>'), 'cabeçalho claro na tabela de resultado');
+  assert.ok(!html.includes('Math.round(TRACK - r.dist))) + " m"'), 'sem o rótulo ambíguo antigo');
+  console.log('bu. resultado: tempo × metros atrás sem ambiguidade: OK');
+}
+
 console.log('resultado.test.js: todos os cenários OK');

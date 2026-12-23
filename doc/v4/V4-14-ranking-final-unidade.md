@@ -1,6 +1,6 @@
 # V4-14 — Ranking final: unidade da diferença confusa
 
-Status: aberta em 2026-12-23, relato da Michele com captura da tela de resultado
+Status: implementada em 2026-12-23 — coluna TEMPO / DISTÂNCIA, quem não terminou mostra "+X mt"; cenário regressivo `bu` em `v4/testes/resultado.test.js`; suíte completa verde
 
 ## Relato
 
@@ -10,7 +10,7 @@ Na captura: vencedora 1:11.2; demais "+32 m", "+75 m" etc. sob a coluna TEMPO. O
 
 ## Comportamento esperado
 
-- Diferença legível sem ambiguidade: quem terminou mostra o tempo; quem não terminou mostra a distância atrás de forma explícita (ex.: "+32 m atrás") e o cabeçalho da coluna deixa isso claro (ex.: TEMPO / DISTÂNCIA).
+- Diferença legível sem ambiguidade: quem terminou mostra o tempo; quem não terminou mostra a distância com a unidade "mt" (ex.: "+32 mt" — formato definido pela Michele em 2026-12-23: "coloque como 'mt'. Porque senão ainda vai causar confusão") e o cabeçalho da coluna deixa isso claro (TEMPO / DISTÂNCIA).
 - Vale para bots e multiplayer (jogador real que ainda não terminou idem).
 - Sem mudar apuração, posições ou tempos. Só a V4 muda; V1 congelada, V2/V3 intactas.
 - Cenário regressivo cobrindo a formatação (tempo de quem terminou × metros atrás de quem não terminou).
